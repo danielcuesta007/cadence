@@ -46,11 +46,11 @@ UX spec + roadmap). Progress: [`docs/STATUS.md`](docs/STATUS.md) · Decisions:
 
 ## Install
 
-From the first release (v0.1.0) on, download `Cadence.dmg` from [the latest release](https://github.com/danieljcuesta007/cadence/releases/latest)
+From the first release (v0.1.0) on, download `Cadence.dmg` from [the latest release](https://github.com/danielcuesta007/cadence/releases/latest)
 or the site, https://cadence-dictation.pages.dev, or use Homebrew:
 
 ```sh
-brew tap danieljcuesta007/cadence https://github.com/danieljcuesta007/cadence
+brew tap danielcuesta007/cadence https://github.com/danielcuesta007/cadence
 brew install --cask cadence
 ```
 

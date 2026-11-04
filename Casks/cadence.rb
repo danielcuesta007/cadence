@@ -1,12 +1,12 @@
 # Homebrew cask for Cadence.
-#   brew tap danieljcuesta007/cadence https://github.com/danieljcuesta007/cadence
+#   brew tap danielcuesta007/cadence https://github.com/danielcuesta007/cadence
 #   brew install --cask cadence
 # qa/make-dmg.sh fills in version and sha256 for each release.
 cask "cadence" do
   version "0.1.3"
   sha256 "63e315ea93b98916ac648cd7b1d70ad8cfe885bdf94ba031f3dea38cf57c31c1"
 
-  url "https://github.com/danieljcuesta007/cadence/releases/download/v#{version}/Cadence.dmg"
+  url "https://github.com/danielcuesta007/cadence/releases/download/v#{version}/Cadence.dmg"
   name "Cadence"
   desc "On-device, offline push-to-talk dictation"
   homepage "https://cadence-dictation.pages.dev"

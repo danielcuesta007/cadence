@@ -15,7 +15,48 @@ v0.1.3 download, app branding and widget instructions remain current.
 
 ## Handoff
 
-_No active handoff._
+
+**2026-11-01 — Step 9 complete (supersedes the older running-app receipt below):**
+
+Step 9 — Dictation delivery and hands-free controls is merged and installed (2026-11-01).
+Codex reviews posted on feature #73 and release #74. Feature squash → dev `027034e`;
+release merge → main `f09be4581ff3b12880af75b4a9c910460b11401e`; dev retained and remote
+feature branch deleted. All four release checks passed (native jobs 3m53s/5m24s).
+No public DMG/tag/site release was created.
+
+Installed local 0.1.3(6), PID86555 at verification: engine/hotkeys ready, microphone
+and Accessibility granted, login enabled, zero crash reports. Same signing requirement
+and model (1be3a9b2…); installed/staged executable UUID matches compiled source.
+Rollback: `~/Applications/Cadence.app.pre-controls-20261101T182310`; original also retained
+in `~/cadence-dictation-controls/dist/Cadence.original-at-install.app`. Receipt:
+`dist/controls-install-receipt.json`, doctor receipt `dist/controls-doctor.json`.
+
+VERIFIED: Rust117/117, hotkeys69/69, delivery20/20, insertion9/9, store/lifecycle,
+packaging5/5, release builds, mutation failures and remote CI. NOT VERIFIED: physical
+speech/double-tap, real multi-minute ASR, live insertion across third-party apps. The
+native scratch attempt correctly refused because WhatsApp was frontmost, not TextEdit.
+Live insertion remains experimental/off by default. Clipboard recovery and same-key
+double-tap hands-free default on; controls live under Dictation Settings. Long capture
+auto-finishes at29minutes. Edited previews are preserved and must be removed before
+pasting final recovery text. No app permissions, credentials or scheduling were changed.
+
+NEXT: Daniel's real speech acceptance. Keep rollback apps until confirmed. Existing
+capture-start latency investigation remains open in `~/cadence-capture-latency`; its
+instrumented app is now preserved as rollback rather than running. Source worktree
+`~/cadence-dictation-controls` retains feature commit77353d4 (same tree as released main)
+and an uncommitted STATUS checkpoint. Canonical checkout has pre-existing local changes;
+its branch was not reset or fast-forwarded over them. Inspect before rebuilding.
+
+### Prior capture-latency checkpoint (historical)
+
+Capture latency investigation and measurements live in
+`~/cadence-capture-latency/docs/STATUS.md`, branch `diag/capture-start-latency`.
+Six real presses showed start paths 32–57 ms, no rebuilds/retries, and tap reuse.
+Hardware probes found ~100 ms tap delivery batching; requesting smaller buffers
+did not improve it. No latency optimization applied; diagnostic app remains running
+for a future intermittent slow press. See that worktree's Handoff for exact state,
+verification and rollback. Return exclusion is local commit `17097a0`; nothing
+pushed. Rebuilding from this checkout would replace the installed diagnostics.
 
 ## Favicon cleanup and public-download verification (2026-10-29)
 
@@ -703,3 +744,83 @@ Refreshed 2026-07-25 from 9 days of live logs + the §30 harness on the **bundle
    feel (thinking is ~250-450 ms now); AirPods route change; Keep Audio Recordings blob
    write; Start at Login across a reboot.
 5. Windows environment → port insertion spike + this FFI (header already C-clean).
+
+## Commercial direction and competitor research — 2026-11-01
+
+Daniel explicitly requires independent implementation: never copy competitor code, keep development legally cautious, and preserve the option to sell Cadence. Public competitor websites/social demonstrations may inform product research; their code, branding, artwork and wording are not implementation inputs. No license changes are authorized by this direction.
+
+Codex proposal (not yet adopted): prioritize real multi-app/long-recording acceptance, accuracy/correction learning, safer live-insertion polish, and publishing the updated downloadable build before broadening scope. Public Wispr features worth evaluating independently include user-controlled correction learning, voice snippets and optional per-app formatting (https://try.wisprflow.ai/). Cadence's own LICENSE is currently MIT; this permits commercial use and third-party reuse. Full dependency/model/assets licensing and brand/patent clearance remain unaudited; no legal-clearance claim is made.
+
+## Public competitor review — 2026-11-01
+
+Daniel supplied Wispr website/Instagram. Local review: `~/cadence-dictation-controls/docs/competitor-review-2026-11-01.md`. Website plus visible Instagram captions reviewed; reels not watched end-to-end. Proposed order: Step9 acceptance/distribution, repeatable accuracy benchmark, user-approved local correction learning, explicit voice snippets, optional app formatting. Preserve original implementation/brand and commercial options. Full licensing/brand/patent clearance remains outstanding. Analysis only; no code, license, public site or remote changes.
+
+## Step 10 — Single-tap finish and music/noise reliability (queued 2026-11-01)
+
+Daniel authorized improvements after the public competitor review. Immediate priorities:
+(1) double-tap the same Option key STARTS hands-free; a SINGLE clean tap of that key
+FINISHES and inserts. Keep ordinary hold/release, Escape cancel, per-language ownership,
+foreign-key refusal and Option shortcut/chord safety. Update tests, pill/hint/README
+wording; no automatic Return/form submission. Existing installed behavior STILL requires
+a double-tap finish: no gesture code or installed binary changed in this turn.
+(2) Improve recognition while music is playing; make actual microphone/processing state
+visible. Recent actual capture logs through18:40:21 report MacBook Pro Microphone@44100Hz
+without+vp. Source inputDescription appends+vp only when input voice processing is active.
+Capture uses AVAudioEngine inputNode, not a system-output/loopback recording path. Thus
+these captures used the Mac microphone, not an earbud mic, with voice processing inactive.
+This does not establish whether the music played through speakers/earbuds or prove the
+cause of every ASR omission. Ask/observe that playback route before dependent tests.
+
+Known constraint: Apple voice-processing path is experimental/defaultOFF after a real
+AUVoiceIO teardown deadlock. See brain/memory/cadence-audio-asr.md and AudioCapture.swift.
+Do not blindly enable globally or switch to Bluetooth HFP. Inspect route selection,
+processing lifecycle/fallback, then compare consented quiet/music recordings against the
+same recognizer. No new microphone recordings, audio setting changes or permission
+changes occurred in this turn. Current logs were read content-free for device/timing.
+
+Version question: installed0.1.3(6); public0.1.3(5). Build numbers differ from release
+versions; count of PRs does not determine semantic version. Proposed next packaged release
+0.1.4(7), with consistent About/doctor/packager/release metadata; proposal, not shipped.
+
+NEXT: fresh usage reading first. Start isolated worktree from current origin/dev, preserve
+local STATUS/research notes in cadence-dictation-controls. Add failing single-tap finish
+regressions for both keys plus foreign key/chord/non-tap cases; implement latch release
+stop once and revise stale double-tap-finish tests/messages. Then investigate/noise-test
+the input path without reviving the previous deadlock. Prior review proposals remain
+authorized direction: accuracy benchmark, correction learning and explicit snippets;
+gesture/audio reliability comes first. Follow reviewed feature→dev→main flow and preserve
+rollback/signature/model before install. NO Step10 code/test/merge/install is claimed.
+
+Stopped before the protected reserve: freshly observed weekly11%, five-hour19%; recheck
+on resume, checkpoint before10% and stop by10%. Do not use resets or change limits.
+
+## Step10 live update receipt — 2026-11-01
+
+Step10 local app update installed2026-11-01: version0.1.4(7), source742e224e03ac008e052b1b725653d2d6840734f9, branchfix/single-tap-finish in ~/cadence-single-tap. Double-tap START / single owner-key tap FINISH; menu version and actual input/voice-filtering labels added. Optimized build + hotkeys74/74, delivery20/20, insertion9/9, packaging5/5; single-tap test failed before fix. Codex implementation-session review posted on PR75 (not independent second review); feature CI pending. PR75→dev, then reviewed dev→main merge still required. No public DMG/tag/site release.
+
+Installed doctor: engine/hotkeys ready, mic/AX authorized, login enabled; version0.1.4(7), PID16073 at verification. Same signing requirement and model; backup ~/Applications/Cadence.app.pre-v014-20261101T184749. Install/doctor receipts in ~/cadence-single-tap/dist/{controls-install-receipt.json,doctor.json}. Older diagnostic backups remain untouched.
+
+Noise suppression remains OPEN and unchanged. Asked Daniel whether music is in earbuds/headphones, Mac speakers or external speakers; answer pending. Actual prior logs show Mac microphone and processing inactive; do not claim improved filtering. Next: compare recording/playback route and consented quiet/music tests, then safe lifecycle/noise work; preserve experimental defaultOFF given prior AUVoiceIO freeze. Correction learning/snippets remain later approved direction.
+
+Daniel explicitly authorizes a temporary7% hard stop this pass; checkpoint and stop at7% for either active quota; no reset/limit changes. Last fresh meter10%weekly/12%five-hour (historical, recheck).
+
+## HARD STOP receipt — 2026-11-01
+
+Stopped immediately on fresh dashboard five-hour5%, weekly9%. Previous fresh read was
+five-hour9%, weekly10%; the next read crossed the user-authorized7% stop before it was
+observed. Do not claim an exact7% stop. No reset, credit purchase or limit change.
+Read-only PR75 CI watcher stopped; no automatic merge is queued.
+
+Installed app0.1.4(7) IS running and verified, source742e224 in~/cadence-single-tap.
+Single-tap finish, input/filter status and visible version are live. Hotkeys74/delivery20/
+insertion9/packaging5 and optimized build pass; rollback preserved. PR75 pushed/reviewed,
+last observed native CI still pending. Last attempted conditional merge exited on pending
+checks; NO Step10 merge todev/main or release PR is claimed. Do not infer later CI state.
+
+NEXT after allowance permits: check actualPR75 CI, squash merge/delete feature if green;
+create dev→main release PR listing#75, post Codex review, awaitCI, merge without deletingdev.
+Keep local STATUS checkpoints and research notes. Then investigate music/noise route
+(answer to earbuds/headphones vs speakers still pending), safe processing lifecycle and
+consented quiet/music benchmark. Noise suppression itself remains unchanged/unfixed.
+Full receipt~/cadence-single-tap/dist/controls-install-receipt.json and doctor.json.
+Normal reserve is10%;7% was Daniel's explicit exception for this pass.
