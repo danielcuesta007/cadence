@@ -2,6 +2,24 @@
 
 Updated: 2026-11-03 · Phase: **1 (MVP spine)** · Blueprint: docs/CADENCE_BLUEPRINT.md
 
+## Installation acceptance — 2026-11-05
+
+Daniel explicitly chose the stable update (“pls update and then tell me whats left”).
+Installed and running Cadence0.1.8(14), PID59215 at verification; engine/hotkeys
+ready, microphone/Accessibility retained, bundled model available, login enabled,
+no suggested doctor actions. Stable signer requirement unchanged. Replacement
+changed only the app bundle, not history, keys or settings. Existing0.1.7 process
+was stopped with SIGTERM after its UI quit shortcut did not respond; this stop
+must not be misreported as a verified graceful quit. New app is detached (PPID1).
+
+Rollback: `~/Applications/Cadence.app.pre-v018-20261105T094437` (AirPods experiment).
+Installation/doctor receipts: dist/install-v018-plan.json,
+dist/install-v018-doctor.json, dist/privacy-release-receipt.json (generated).
+Real English/Spanish speech and first-install/macOS14 hardware acceptance remain.
+#106 AirPods experiment remains unmerged and is no longer active in the stable app.
+Public v0.1.8/site/download verification remains unchanged. This installation
+receipt supersedes the older “not installed/pending preference” text below.
+
 ## Step 19 — Private history failure recovery (2026-11-05)
 
 Objective (Daniel): “can we wrap up that work pls?” Finish the paused privacy
