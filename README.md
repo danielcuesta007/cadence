@@ -9,6 +9,13 @@ runs entirely on-device (Whisper via Metal); nothing leaves the machine, and the
 networking code. Hold Left-Option instead and it dictates in your second
 language, at the same speed.
 
+**Free and open source (MIT).** No account, no subscription. Install on an Apple Silicon Mac
+by pasting this into Terminal ([details and Homebrew](#install)):
+
+```sh
+curl -fsSL https://cadence-dictation.pages.dev/install.sh | sh
+```
+
 **Status:** Phase 1, in daily use on Apple Silicon. `platform-windows/` and `cloud/` are
 reserved by the blueprint and currently empty.
 
