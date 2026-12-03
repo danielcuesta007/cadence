@@ -17,6 +17,8 @@ fn main() {
     }
     match clang_runtime_dir() {
         Some(dir) => {
+            // Re-run if an Xcode update moves or removes the runtime (clang/21 -> 22).
+            println!("cargo:rerun-if-changed={dir}/libclang_rt.osx.a");
             println!("cargo:rustc-link-search=native={dir}");
             println!("cargo:rustc-link-lib=static:-bundle=clang_rt.osx");
         }
