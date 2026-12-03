@@ -2,6 +2,9 @@
 
 This is the working philosophy behind every repo Daniel Cuesta builds, with AI pair programmers and with collaborators like Izaiah. Much of it comes from JP Burford's course *Shipping Code in the Age of AI* (Notre Dame, fall 2026). Pull requests are where you can see it in practice.
 
+## Contributing from outside DC Labs
+Cadence has free (MIT) builds and planned paid builds, so before your first pull request merges, please sign the [Contributor License Agreement](CLA.md) by commenting on the PR with the sentence it gives. You keep the copyright in your work.
+
 ## Every idea is a pull request
 - **Branches:** `main` is production and `dev` is where features meet. Work happens on a feature branch cut from `dev`, one feature or fix per branch.
 - **Never commit to `main` directly.** Changes reach it only through a reviewed dev → main release PR.
