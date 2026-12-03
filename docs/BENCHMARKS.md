@@ -36,7 +36,7 @@ macOS 27.2.1, Rust 1.100.1. Models from `huggingface.co/ggerganov/whisper.cpp`, 
 - Speed is unchanged.
 
 **Decision.** Bundle the 8-bit model ([#130](https://github.com/danielcuesta007/cadence/pull/130),
-[DECISIONS #27](DECISIONS.md)).
+[DECISIONS #27](https://github.com/danielcuesta007/cadence/blob/dev/docs/DECISIONS.md)).
 
 **Raw data:** [`qa/benchmarks/2026-12-03-model-size/`](../qa/benchmarks/2026-12-03-model-size/)
 (`wer-en.json`, `wer-es.json`).
