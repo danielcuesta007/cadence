@@ -27,12 +27,12 @@ class MakeDmgTests(unittest.TestCase):
         model = b'fake multilingual model'
         (self.tmp / 'models').mkdir()
         (self.tmp / 'models/fetch-models.sh').write_text(
-            f'fetch ggml-small.bin \\\n    "https://example.invalid/ggml-small.bin" \\\n    "{hashlib.sha256(model).hexdigest()}"\n')
+            f'fetch ggml-small-q8_0.bin \\\n    "https://example.invalid/ggml-small-q8_0.bin" \\\n    "{hashlib.sha256(model).hexdigest()}"\n')
         self.app = self.tmp / 'dist/Cadence.app'
         res = self.app / 'Contents/Resources'
         (res / 'models').mkdir(parents=True)
         (self.app / 'Contents/MacOS').mkdir()
-        (res / 'models/ggml-small.bin').write_bytes(model)
+        (res / 'models/ggml-small-q8_0.bin').write_bytes(model)
         shutil.copy(ROOT / 'LICENSE', res); shutil.copy(ROOT / 'THIRD_PARTY_NOTICES.md', res)
         (self.app / 'Contents/MacOS/Cadence').write_text('#!/bin/sh\n')
         (self.app / 'Contents/MacOS/Cadence').chmod(0o755)
@@ -66,7 +66,7 @@ class MakeDmgTests(unittest.TestCase):
         self.assertIn('VERSION="9.9.9"\n', installer)
 
     def test_refuses_a_model_that_is_not_the_pinned_one(self):
-        (self.app / 'Contents/Resources/models/ggml-small.bin').write_bytes(b'english only')
+        (self.app / 'Contents/Resources/models/ggml-small-q8_0.bin').write_bytes(b'english only')
         self.sign()
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)

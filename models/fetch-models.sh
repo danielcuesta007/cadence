@@ -45,3 +45,12 @@ fetch ggml-small.en.bin \
 fetch ggml-small.bin \
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin" \
     "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+
+# small, 8-bit (q8_0) — the BUNDLED model since 3 Dec 2026: the same multilingual small
+# model stored at 8 bits, 252 MB instead of 465 MB (-46%). §30 harness on the fixture set:
+# English 1.778% WER, identical to ggml-small.bin; Spanish 21.0% vs 21.5%; decode 1238 vs
+# 1265 ms mean. q5_1 (181 MB) measured 2.222% EN / 17.8% ES, within noise on 225 words,
+# so it waits for human-speech fixtures (#123). Pinned 2026-12-03.
+fetch ggml-small-q8_0.bin \
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin" \
+    "49c8fb02b65e6049d5fa6c04f81f53b867b5ec9540406812c643f177317f779f"

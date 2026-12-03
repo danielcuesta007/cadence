@@ -505,7 +505,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             self.router.log(
                                 "WARNING: \(model) is English-only — \(pinned.joined(separator: "/")) "
                                     + "dictation cannot work. Repackage with "
-                                    + "CADENCE_BUNDLE_MODEL=models/artifacts/ggml-small.bin")
+                                    + "CADENCE_BUNDLE_MODEL=models/artifacts/ggml-small-q8_0.bin")
                         }
                     }
                     self.renderState("idle")

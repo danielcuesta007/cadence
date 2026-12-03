@@ -19,10 +19,10 @@ DMG=dist/Cadence.dmg
 [[ -d "$APP" ]] || { echo "make-dmg: $APP missing; run qa/package-app.sh first" >&2; exit 1; }
 
 # Never ship the wrong model again: an English-only build went out for six days once.
-PIN=$(grep -A2 'fetch ggml-small.bin' models/fetch-models.sh | grep -oE '[0-9a-f]{64}' || true)
-[[ -n "$PIN" ]] || { echo "make-dmg: no pinned hash for ggml-small.bin found in models/fetch-models.sh" >&2; exit 1; }
-MODEL="$APP/Contents/Resources/models/ggml-small.bin"
-[[ -f "$MODEL" ]] || { echo "make-dmg: bundled model is not ggml-small.bin (multilingual); refusing" >&2; exit 1; }
+PIN=$(grep -A2 'fetch ggml-small-q8_0.bin' models/fetch-models.sh | grep -oE '[0-9a-f]{64}' || true)
+[[ -n "$PIN" ]] || { echo "make-dmg: no pinned hash for ggml-small-q8_0.bin found in models/fetch-models.sh" >&2; exit 1; }
+MODEL="$APP/Contents/Resources/models/ggml-small-q8_0.bin"
+[[ -f "$MODEL" ]] || { echo "make-dmg: bundled model is not ggml-small-q8_0.bin (multilingual, 8-bit); refusing" >&2; exit 1; }
 [[ "$(shasum -a 256 "$MODEL" | cut -d' ' -f1)" == "$PIN" ]] || { echo "make-dmg: bundled model does not match the pinned hash; refusing" >&2; exit 1; }
 for f in LICENSE THIRD_PARTY_NOTICES.md; do
   [[ -f "$APP/Contents/Resources/$f" ]] || { echo "make-dmg: $f missing from the app; repackage" >&2; exit 1; }

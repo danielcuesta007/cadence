@@ -212,7 +212,7 @@ Model weights are gitignored and fetched on demand, with SHA-256 pins verified a
 models/fetch-models.sh          # ~700 MB total across tiers
 ```
 
-The app bundles `ggml-small.bin` (multilingual). `ggml-base.en.bin` is kept as the golden
+The app bundles `ggml-small-q8_0.bin`: the multilingual small model stored at 8 bits, 252 MB instead of 465 MB, with the same measured accuracy (see DECISIONS #27). `ggml-base.en.bin` is kept as the golden
 rollback and as the baseline the accuracy harness compares against.
 
 ## Building
