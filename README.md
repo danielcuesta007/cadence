@@ -333,6 +333,9 @@ Numbers from the harness and from real-use logs, not estimates. See `docs/STATUS
 
 ## Known trade-offs
 
+Every accuracy and speed number has its raw data and a way to rerun it in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+
 - **Automatic language detection costs about 160 ms per dictation** and is meaningfully less
   accurate for Spanish than pinning it (21.5% versus 13.6% WER on synthesized fixtures). This
   is why the default binds each key to a pinned language instead: you keep bilingual dictation
