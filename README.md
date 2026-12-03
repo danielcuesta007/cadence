@@ -58,9 +58,10 @@ and "Building" to build Cadence locally on my Apple Silicon Mac. Run the tests i
 ## Community
 
 Questions and ideas go in [Discussions](https://github.com/danielcuesta007/cadence/discussions);
-bugs go in [Issues](https://github.com/danielcuesta007/cadence/issues). Outside code
-contributions open once a contributor agreement is in place; until then, issues, ideas and
-testing on your Mac are the best way to help. Please read the [code of conduct](CODE_OF_CONDUCT.md) and [CONTRIBUTING](CONTRIBUTING.md);
+bugs go in [Issues](https://github.com/danielcuesta007/cadence/issues). Code
+contributions are welcome: before your first pull request merges, sign the short
+[contributor agreement](CLA.md) with one comment on the PR. Issues, ideas and testing on your
+Mac help just as much. Please read the [code of conduct](CODE_OF_CONDUCT.md) and [CONTRIBUTING](CONTRIBUTING.md);
 security reports go privately through the Security tab ([SECURITY.md](SECURITY.md)).
 
 **Status:** Phase 1, in daily use on Apple Silicon. `platform-windows/` and `cloud/` are
