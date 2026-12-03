@@ -1,0 +1,527 @@
+{
+ "generated": "2026-12-03T19:42:19Z",
+ "results": {
+  "models/artifacts/ggml-small.bin": {
+   "wer": 0.017777777777777778,
+   "errors": 4,
+   "ref_words": 225,
+   "asr_ms_mean": 1265.4,
+   "asr_ms_max": 1607,
+   "fixtures": [
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 16,
+     "errors": 0,
+     "wav": "s01.wav",
+     "hyp": "Hey, just checking in about tomorrow's meeting. Can we push it to 3.30 instead?",
+     "asr_ms": 1450
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 0,
+     "wav": "s02.wav",
+     "hyp": "The quarterly numbers look strong. Revenue grew 12% and churn dropped below 2%.",
+     "asr_ms": 1205
+    },
+    {
+     "wer": 0.16666666666666666,
+     "sub": 1,
+     "del": 1,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 2,
+     "wav": "d01.wav",
+     "hyp": "Please send the invoice to accounts payable by Friday 21.",
+     "asr_ms": 1002
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 18,
+     "errors": 0,
+     "wav": "d02.wav",
+     "hyp": "I think the root cause is a race condition between the audio callback and the ring buffer clear.",
+     "asr_ms": 1607
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 0,
+     "wav": "k01.wav",
+     "hyp": "add milk, eggs, sourdough bread, and two avocados to the shopping list.",
+     "asr_ms": 1239
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "k02.wav",
+     "hyp": "The flight departs Sydney at 6.45 in the morning and lands in Auckland around noon.",
+     "asr_ms": 1244
+    },
+    {
+     "wer": 0.07142857142857142,
+     "sub": 1,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 14,
+     "errors": 1,
+     "wav": "m01.wav",
+     "hyp": "Let's schedule the design review for Wednesday afternoon in the Louch Conference Room.",
+     "asr_ms": 1260
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 13,
+     "errors": 0,
+     "wav": "t01.wav",
+     "hyp": "The new model reduces latency by roughly 40% while keeping accuracy unchanged.",
+     "asr_ms": 1173
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 18,
+     "errors": 0,
+     "wav": "s03.wav",
+     "hyp": "Dear team, thank you all for the incredible effort on the launch. Take Friday off, you earned it.",
+     "asr_ms": 1373
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 14,
+     "errors": 0,
+     "wav": "d03.wav",
+     "hyp": "Navigate to settings, then privacy and security, then microphone, and enable access for cadence.",
+     "asr_ms": 1307
+    },
+    {
+     "wer": 0.06666666666666667,
+     "sub": 1,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 1,
+     "wav": "k03.wav",
+     "hyp": "My address is 42 Wollaby Way, Apartment 7, and the postcode is 2000.",
+     "asr_ms": 1361
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "m02.wav",
+     "hyp": "The recipe needs two cups of flour, a teaspoon of baking soda, and a pinch of salt.",
+     "asr_ms": 986
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "s04.wav",
+     "hyp": "Honestly the fastest fix is to revert the merge, cut a patch release, and investigate on Monday.",
+     "asr_ms": 1516
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 0,
+     "wav": "t02.wav",
+     "hyp": "encryption keys live in the keychain and the database is never written in plain text.",
+     "asr_ms": 1041
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 0,
+     "wav": "f01.wav",
+     "hyp": "The train to Boston leaves from platform 9 at half past 4.",
+     "asr_ms": 1217
+    }
+   ]
+  },
+  "models/artifacts/ggml-small-q8_0.bin": {
+   "wer": 0.017777777777777778,
+   "errors": 4,
+   "ref_words": 225,
+   "asr_ms_mean": 1238.4666666666667,
+   "asr_ms_max": 1514,
+   "fixtures": [
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 16,
+     "errors": 0,
+     "wav": "s01.wav",
+     "hyp": "Hey, just checking in about tomorrow's meeting. Can we push it to 3.30 instead?",
+     "asr_ms": 1303
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 0,
+     "wav": "s02.wav",
+     "hyp": "The quarterly numbers look strong. Revenue grew 12% and churn dropped below 2%.",
+     "asr_ms": 1514
+    },
+    {
+     "wer": 0.16666666666666666,
+     "sub": 1,
+     "del": 1,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 2,
+     "wav": "d01.wav",
+     "hyp": "Please send the invoice to accounts payable by Friday 21.",
+     "asr_ms": 1132
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 18,
+     "errors": 0,
+     "wav": "d02.wav",
+     "hyp": "I think the root cause is a race condition between the audio callback and the ring buffer clear.",
+     "asr_ms": 1304
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 0,
+     "wav": "k01.wav",
+     "hyp": "add milk, eggs, sourdough bread, and two avocados to the shopping list.",
+     "asr_ms": 1037
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "k02.wav",
+     "hyp": "The flight departs Sydney at 6.45 in the morning and lands in Auckland around noon.",
+     "asr_ms": 1427
+    },
+    {
+     "wer": 0.07142857142857142,
+     "sub": 1,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 14,
+     "errors": 1,
+     "wav": "m01.wav",
+     "hyp": "Let's schedule the design review for Wednesday afternoon in the Louch Conference Room.",
+     "asr_ms": 1083
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 13,
+     "errors": 0,
+     "wav": "t01.wav",
+     "hyp": "The new model reduces latency by roughly 40% while keeping accuracy unchanged.",
+     "asr_ms": 1026
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 18,
+     "errors": 0,
+     "wav": "s03.wav",
+     "hyp": "Dear team, thank you all for the incredible effort on the launch. Take Friday off, you earned it.",
+     "asr_ms": 1421
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 14,
+     "errors": 0,
+     "wav": "d03.wav",
+     "hyp": "Navigate to settings, then privacy and security, then microphone, and enable access for cadence.",
+     "asr_ms": 1395
+    },
+    {
+     "wer": 0.06666666666666667,
+     "sub": 1,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 1,
+     "wav": "k03.wav",
+     "hyp": "My address is 42 Wollaby Way, Apartment 7, and the postcode is 2000.",
+     "asr_ms": 1220
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "m02.wav",
+     "hyp": "The recipe needs two cups of flour, a teaspoon of baking soda, and a pinch of salt.",
+     "asr_ms": 1169
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "s04.wav",
+     "hyp": "Honestly the fastest fix is to revert the merge, cut a patch release, and investigate on Monday.",
+     "asr_ms": 1458
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 0,
+     "wav": "t02.wav",
+     "hyp": "encryption keys live in the keychain and the database is never written in plain text.",
+     "asr_ms": 1095
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 0,
+     "wav": "f01.wav",
+     "hyp": "The train to Boston leaves from platform 9 at half past 4.",
+     "asr_ms": 993
+    }
+   ]
+  },
+  "models/artifacts/ggml-small-q5_1.bin": {
+   "wer": 0.022222222222222223,
+   "errors": 5,
+   "ref_words": 225,
+   "asr_ms_mean": 1252.8666666666666,
+   "asr_ms_max": 1894,
+   "fixtures": [
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 16,
+     "errors": 0,
+     "wav": "s01.wav",
+     "hyp": "Hey, just checking in about tomorrow's meeting. Can we push it to 3.30 instead?",
+     "asr_ms": 1346
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 0,
+     "wav": "s02.wav",
+     "hyp": "The quarterly numbers look strong. Revenue grew 12% and churn dropped below 2%.",
+     "asr_ms": 1098
+    },
+    {
+     "wer": 0.25,
+     "sub": 1,
+     "del": 2,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 3,
+     "wav": "d01.wav",
+     "hyp": "Please send the invoice to accounts payable by Friday 21st.",
+     "asr_ms": 1025
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 18,
+     "errors": 0,
+     "wav": "d02.wav",
+     "hyp": "I think the root cause is a race condition between the audio callback and the ring buffer clear.",
+     "asr_ms": 1010
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 0,
+     "wav": "k01.wav",
+     "hyp": "add milk, eggs, sourdough bread, and two avocados to the shopping list.",
+     "asr_ms": 1184
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "k02.wav",
+     "hyp": "The flight departs Sydney at 6.45 in the morning and lands in Auckland around noon.",
+     "asr_ms": 933
+    },
+    {
+     "wer": 0.07142857142857142,
+     "sub": 1,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 14,
+     "errors": 1,
+     "wav": "m01.wav",
+     "hyp": "Let's schedule the design review for Wednesday afternoon in the Louch Conference Room.",
+     "asr_ms": 1435
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 13,
+     "errors": 0,
+     "wav": "t01.wav",
+     "hyp": "The new model reduces latency by roughly 40% while keeping accuracy unchanged.",
+     "asr_ms": 1081
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 18,
+     "errors": 0,
+     "wav": "s03.wav",
+     "hyp": "Dear team, thank you all for the incredible effort on the launch. Take Friday off, you earned it.",
+     "asr_ms": 1185
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 14,
+     "errors": 0,
+     "wav": "d03.wav",
+     "hyp": "navigate to settings, then privacy and security, then microphone, and enable access for cadence.",
+     "asr_ms": 1326
+    },
+    {
+     "wer": 0.06666666666666667,
+     "sub": 1,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 1,
+     "wav": "k03.wav",
+     "hyp": "My address is 42 Wollaby Way, Apartment 7, and the postcode is 2000.",
+     "asr_ms": 1894
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "m02.wav",
+     "hyp": "The recipe needs two cups of flour, a teaspoon of baking soda, and a pinch of salt.",
+     "asr_ms": 1292
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 17,
+     "errors": 0,
+     "wav": "s04.wav",
+     "hyp": "Honestly the fastest fix is to revert the merge, cut a patch release, and investigate on Monday.",
+     "asr_ms": 1343
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 15,
+     "errors": 0,
+     "wav": "t02.wav",
+     "hyp": "encryption keys live in the keychain and the database is never written in plain text.",
+     "asr_ms": 1396
+    },
+    {
+     "wer": 0.0,
+     "sub": 0,
+     "del": 0,
+     "ins": 0,
+     "ref_words": 12,
+     "errors": 0,
+     "wav": "f01.wav",
+     "hyp": "The train to Boston leaves from platform 9 at half past 4.",
+     "asr_ms": 1245
+    }
+   ]
+  }
+ }
+}
