@@ -368,6 +368,10 @@ What is free today, the plan for a paid version, and the checkpoints ahead are p
 the site: [cadence-dictation.pages.dev/promises](https://cadence-dictation.pages.dev/promises)
 (source `site/promises.html`, decision in [ADR-0008](docs/adr/0008-open-core-and-paid-convenience.md)).
 
+### Optional desktop widget
+
+In the Cadence menu, turn on **Show Desktop Widget** for the same wide Cadence stats tile: today’s and this week’s words, streak, pace, time saved and all-time words. Click its logo to open Cadence. Drag it to place it; hide it from the menu or its close button. It remembers your choice and position across launches. The tile is included in Cadence and reads only local aggregate stats; no Command Center or extra download is needed. It stays on the desktop while Cadence runs.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Note that the vendored dependencies carry their own terms that
@@ -375,10 +379,13 @@ continue to apply to any built artifact: whisper.cpp and ggml (MIT), SQLCipher (
 OpenSSL (Apache-2.0). Model weights are downloaded from their publishers under their own terms
 and are not redistributed here.
 
+## Built with
+
+Cadence is designed and directed by Daniel J. Cuesta, with AI coding agents doing much of the hands-on work:
+
+- **Claude Code** (Anthropic): most of the code, plus a written "Review by Claude" on most pull requests.
+- **Codex** (OpenAI): an independent "Review by Codex" on 20+ pull requests.
+
 ---
 
 Built by DC Labs, a Daniel J. Cuesta company.
-
-### Optional desktop widget
-
-In the Cadence menu, turn on **Show Desktop Widget** for the same wide Cadence stats tile: today’s and this week’s words, streak, pace, time saved and all-time words. Click its logo to open Cadence. Drag it to place it; hide it from the menu or its close button. It remembers your choice and position across launches. The tile is included in Cadence and reads only local aggregate stats; no Command Center or extra download is needed. It stays on the desktop while Cadence runs.
