@@ -1,20 +1,67 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Cadence: keep your cadence. Private, on-device voice dictation for Mac" width="100%">
+</p>
+
 # Cadence
+
+<p align="center">
+  <a href="https://cadence-dictation.pages.dev">Website</a> | <a href="#install">Install</a> | <a href="https://github.com/danielcuesta007/cadence/discussions">Discussions</a> | <a href="https://github.com/danielcuesta007/cadence/releases/latest">Latest release</a>
+</p>
+<p align="center">
+  <a href="https://cadence-dictation.pages.dev"><img src="https://img.shields.io/badge/Website-cadence--dictation.pages.dev-2443C4?style=for-the-badge" alt="Website"></a>
+  <a href="https://github.com/danielcuesta007/cadence/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/danielcuesta007/cadence/tests.yml?branch=dev&style=for-the-badge&label=tests" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-F2A2BF?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://github.com/danielcuesta007/cadence/releases/latest"><img src="https://img.shields.io/github/v/release/danielcuesta007/cadence?style=for-the-badge&color=2443C4" alt="Release"></a>
+  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-14204f?style=for-the-badge&logo=apple&logoColor=white" alt="macOS on Apple Silicon">
+  <a href="https://danielcuesta007.com"><img src="https://img.shields.io/badge/Built%20by-DC%20Labs-2443C4?style=for-the-badge" alt="Built by DC Labs"></a>
+</p>
 
 **Keep your cadence.** Your words. Your rhythm.
 
-Private, on-device voice dictation for macOS.
+Private, on-device voice dictation for macOS. Hold Right-Option, speak, release: the text
+lands in whatever field has focus. Transcription runs entirely on-device (Whisper via Metal);
+nothing leaves the machine, and the app contains no networking code. Hold Left-Option instead
+and it dictates in your second language, at the same speed.
 
-Hold Right-Option, speak, release — the text lands in whatever field has focus. Transcription
-runs entirely on-device (Whisper via Metal); nothing leaves the machine, and the app contains no
-networking code. Hold Left-Option instead and it dictates in your second
-language, at the same speed.
+<table>
+<tr><td><b>Dictate into any app</b></td><td>Direct Accessibility insertion where the field allows it, clipboard paste with restore where it doesn't, and a verified readback either way, so it never claims success for text that didn't land.</td></tr>
+<tr><td><b>Nothing leaves your Mac</b></td><td>Whisper runs on-device through Metal. No account, no subscription, no networking code in the app.</td></tr>
+<tr><td><b>Two languages, two keys</b></td><td>Right-Option for one language, Left-Option for the other, each pinned. No menu trip and no auto-detect delay on every utterance.</td></tr>
+<tr><td><b>Fast, then right</b></td><td>A quick partial appears while you speak; a refined pass produces the text that gets inserted.</td></tr>
+<tr><td><b>Cleanup you can predict</b></td><td>Fillers and stutters go; "no no" and "had had" stay. Say "scratch that" to drop the last clause. A personal dictionary keeps your proper nouns right.</td></tr>
+<tr><td><b>Encrypted history and a dashboard</b></td><td>Transcripts in SQLCipher with a retention window you choose; time saved, words, pace and streak on a local dashboard.</td></tr>
+</table>
 
-**Free and open source (MIT).** No account, no subscription. Install on an Apple Silicon Mac
-by pasting this into Terminal ([details and Homebrew](#install)):
+<p align="center">
+  <img src="assets/demo.svg" alt="Hold Right-Option, speak, release: Cadence types the words into the focused field" width="820">
+</p>
+
+**Free and open source (MIT).** Install on an Apple Silicon Mac by pasting this into Terminal
+([details and Homebrew](#install)):
 
 ```sh
 curl -fsSL https://cadence-dictation.pages.dev/install.sh | sh
 ```
+
+## Get started with Claude Code
+
+Want to build it yourself or hack on it? Open Claude Code (or Codex, or Hermes) in an empty
+folder and paste:
+
+```
+Clone https://github.com/danielcuesta007/cadence.git into this folder. Read README.md
+and CONTRIBUTING.md, then follow "Requirements (to build it yourself)", "Getting a model"
+and "Building" to build Cadence locally on my Apple Silicon Mac. Run the tests in the
+"Tests" section and tell me what passed before changing anything.
+```
+
+## Community
+
+Questions and ideas go in [Discussions](https://github.com/danielcuesta007/cadence/discussions);
+bugs go in [Issues](https://github.com/danielcuesta007/cadence/issues). Outside code
+contributions open once a contributor agreement is in place; until then, issues, ideas and
+testing on your Mac are the best way to help. Please read the [code of conduct](CODE_OF_CONDUCT.md) and [CONTRIBUTING](CONTRIBUTING.md);
+security reports go privately through the Security tab ([SECURITY.md](SECURITY.md)).
 
 **Status:** Phase 1, in daily use on Apple Silicon. `platform-windows/` and `cloud/` are
 reserved by the blueprint and currently empty.
