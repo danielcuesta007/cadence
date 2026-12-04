@@ -185,31 +185,54 @@ or a broken signature, and fills in the checksum for the cask and site).
 
 No Homebrew or admin rights needed. Everything below is user-local.
 
+Start with a clone and enter the repository:
+
+```sh
+git clone https://github.com/danielcuesta007/cadence.git
+cd cadence
+```
+
 | Requirement | Notes |
 | --- | --- |
 | Apple Silicon Mac | Whisper runs on Metal; Intel is untested |
-| Rust (1.97+, edition 2021) | `rustup` installs user-local; the build sources `~/.cargo/env` |
+| Rust via `rustup` | `rust-toolchain.toml` selects Rust 1.100.1 and `rustup` installs it automatically on the first Cargo command; the build sources `~/.cargo/env` |
 | Swift toolchain (6.2+) | Command Line Tools are enough: `xcode-select --install`. No Xcode, no XCTest |
 | CMake (3.31+) | Needed to build vendored whisper.cpp. Not in this repo — see below |
 | `curl`, `shasum`, `python3` | Preinstalled on macOS; `python3` is only used by the WER harness |
 
-**CMake** is the one dependency a fresh clone does not get for free: `tools/cmake-local/` is
-gitignored. Either point the build at any CMake you already have —
+If Rust is not installed, install the user-local toolchain before building:
 
 ```sh
-export CMAKE=$(command -v cmake)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+source "$HOME/.cargo/env"
 ```
 
-— or download the official macOS universal build and unpack it to
-`tools/cmake-local/cmake-<version>-macos-universal/`, which is the path `qa/build-shell.sh`
-defaults to.
+**CMake** is the one dependency a fresh clone does not get for free: `tools/cmake-local/` is
+gitignored. `qa/build-shell.sh` defaults to the official 3.31.7 macOS universal build. To install
+that exact version at the expected path:
+
+```sh
+mkdir -p tools/cmake-local
+curl -fL https://github.com/Kitware/CMake/releases/download/v3.31.7/cmake-3.31.7-macos-universal.tar.gz \
+  | tar -xz -C tools/cmake-local
+```
+
+Alternatively, point the build at an existing CMake 3.31 or newer executable:
+
+```sh
+export CMAKE="$(command -v cmake)"
+"$CMAKE" --version
+```
+
+If `command -v cmake` prints nothing, install CMake with the commands above instead of exporting
+an empty `CMAKE` path.
 
 ## Getting a model
 
 Model weights are gitignored and fetched on demand, with SHA-256 pins verified after download:
 
 ```sh
-models/fetch-models.sh          # ~700 MB total across tiers
+models/fetch-models.sh          # about 1.3 GB for all four pinned model files
 ```
 
 The app bundles `ggml-small-q8_0.bin`: the multilingual small model stored at 8 bits, 252 MB instead of 465 MB, with the same measured accuracy (see DECISIONS #27). `ggml-base.en.bin` is kept as the golden
