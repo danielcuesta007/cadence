@@ -134,7 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.router.log("lifecycle system logout or shutdown requested")
             LogFile.flush()
         }
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // Square, not variable: icon swaps between dictation states must not resize the item
+        // under the pointer, or AppKit can strand its "Cadence" tooltip on screen (#138).
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         renderState("idle")
 
         // Remember the app the user was in before Cadence, so the dashboard's Re-insert has a
@@ -586,9 +588,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Only real changes reach the button: re-setting the tooltip on every state left a
         // stuck "Cadence" tooltip on screen (see StatusButton.swift).
         if let button = statusItem.button {
-            StatusButton.setToolTip(StatusButton.tooltip(pending: pending), on: button)
-            renderedSymbol = StatusButton.setSymbol(name, label: state, current: renderedSymbol, on: button)
-            if renderedSymbol == nil { button.title = state.prefix(1).uppercased() }
+            renderedSymbol = StatusButton.render(state: state, symbol: name, pending: pending,
+                                                 current: renderedSymbol, on: button)
         }
         stateMenuItem.title = engine == nil
             ? "Loading model…" : state.capitalized + (verbatimMode ? " — Verbatim" : "")
