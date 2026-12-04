@@ -583,19 +583,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastRenderedState = state
         let pending = PendingHistory.shared.count
         let name = state == "idle" && pending > 0 ? "exclamationmark.triangle" : Self.statusSymbol(state: state, verbatim: verbatimMode)
-        statusItem.button?.toolTip = pending > 0 ? "Cadence: \(pending) dictations are only in memory — recover before quitting" : "Cadence"
-        if let image = NSImage(systemSymbolName: name, accessibilityDescription: state) {
-            image.isTemplate = true
-            statusItem.button?.image = image
-            statusItem.button?.title = ""
-        } else {
-            statusItem.button?.title = state.prefix(1).uppercased()
+        // Only real changes reach the button: re-setting the tooltip on every state left a
+        // stuck "Cadence" tooltip on screen (see StatusButton.swift).
+        if let button = statusItem.button {
+            StatusButton.setToolTip(StatusButton.tooltip(pending: pending), on: button)
+            renderedSymbol = StatusButton.setSymbol(name, label: state, current: renderedSymbol, on: button)
+            if renderedSymbol == nil { button.title = state.prefix(1).uppercased() }
         }
         stateMenuItem.title = engine == nil
             ? "Loading model…" : state.capitalized + (verbatimMode ? " — Verbatim" : "")
     }
 
     private var lastRenderedState = "idle"
+    private var renderedSymbol: String?
 
     private var dashboard: DashboardWindowController?
 
