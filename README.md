@@ -264,6 +264,7 @@ platform-macos/.build/release/cadence selftest-lifecycle # startup, heartbeat, s
 platform-macos/.build/release/cadence selftest-appearance [--out dir]  # light/dark renders
 platform-macos/.build/release/cadence selftest-history   # isolated save failures, recovery, legacy preservation, quit
 platform-macos/.build/release/cadence selftest-capture   # mic route log, built-in pin policy
+platform-macos/.build/release/cadence selftest-status    # menu-bar tooltip/icon only rewritten on change
 qa/wer-harness.sh                                  # word error rate + ASR latency together
 qa/noise-bench.sh <model.bin> [label]              # same, under synthetic babble/music at 10/5/0 dB
 qa/spine-selftest.sh                               # end-to-end WAV to inserted text

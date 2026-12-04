@@ -57,6 +57,7 @@ jobs:
       - run: platform-macos/.build/release/cadence selftest-hotkeys
       - run: platform-macos/.build/release/cadence selftest-delivery
       - run: platform-macos/.build/release/cadence selftest-capture
+      - run: platform-macos/.build/release/cadence selftest-status
       - run: platform-macos/.build/release/insertctl selftest
   site-and-release:
     needs: changes
