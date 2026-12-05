@@ -23,9 +23,11 @@ enum StatusButton {
         return true
     }
 
-    /// Spoken label for VoiceOver, including the unsaved-dictations warning.
-    static func accessibilityLabel(pending: Int) -> String {
-        pending > 0 ? "Cadence: \(pending) dictations are only in memory — recover before quitting" : "Cadence"
+    /// Spoken label for VoiceOver: the state, plus the unsaved-dictations warning.
+    /// (A button label overrides the image's description, so the state must be in it.)
+    static func accessibilityLabel(state: String, pending: Int) -> String {
+        pending > 0 ? "Cadence: \(pending) dictations are only in memory — recover before quitting"
+                    : "Cadence, \(state)"
     }
 
     /// Sets the symbol image only when the symbol name changes (`current` is the name last
@@ -47,7 +49,7 @@ enum StatusButton {
     /// symbol is missing. Every write is skipped when its value is already on the button.
     static func render(state: String, symbol: String, pending: Int, current: String?, on button: NSButton) -> String? {
         clearToolTip(on: button)
-        let label = accessibilityLabel(pending: pending)
+        let label = accessibilityLabel(state: state, pending: pending)
         if button.accessibilityLabel() != label { button.setAccessibilityLabel(label) }
         let shown = setSymbol(symbol, label: state, current: current, on: button)
         if shown == nil {
@@ -82,8 +84,8 @@ func runStatusButtonSelftest() -> Int32 {
     func check(_ name: String, _ pass: Bool) { checks.append(["name": name, "pass": pass]) }
 
     let button = CountingButton(frame: .zero)
-    check("label_plain", StatusButton.accessibilityLabel(pending: 0) == "Cadence")
-    check("label_pending_warns", StatusButton.accessibilityLabel(pending: 2).hasPrefix("Cadence: 2 dictations"))
+    check("label_says_state", StatusButton.accessibilityLabel(state: "listening", pending: 0) == "Cadence, listening")
+    check("label_pending_warns", StatusButton.accessibilityLabel(state: "idle", pending: 2).hasPrefix("Cadence: 2 dictations"))
 
     check("fresh_button_no_tooltip_write", !StatusButton.clearToolTip(on: button) && button.toolTipWrites == 0)
     button.toolTip = "Cadence"   // as an older build left it
@@ -109,7 +111,7 @@ func runStatusButtonSelftest() -> Int32 {
         cur = StatusButton.render(state: state, symbol: symbol, pending: 0, current: cur, on: bar)
     }
     check("render_dictation_no_tooltip", bar.toolTipWrites == 0 && bar.toolTip == nil)
-    check("render_dictation_voiceover_label", bar.accessibilityLabel() == "Cadence")
+    check("render_dictation_voiceover_label", bar.accessibilityLabel() == "Cadence, idle")
     check("render_dictation_symbol_per_change", cur == "mic" && bar.imageWrites == 6)
     cur = StatusButton.render(state: "idle", symbol: "exclamationmark.triangle", pending: 3, current: cur, on: bar)
     check("render_pending_warns_voiceover_not_tooltip",
