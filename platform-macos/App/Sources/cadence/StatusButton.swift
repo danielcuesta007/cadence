@@ -6,21 +6,26 @@
 // image can resize a variable-length status item. When that happened while the pointer was
 // over (or just leaving) the icon, AppKit lost the mouse-exit, so the "Cadence" tooltip
 // appeared wherever the pointer was and stayed on screen until Cadence quit.
-// Writing only real changes means a normal dictation never touches the tooltip at all, and
-// the item has a fixed (square) length so icon swaps cannot resize it under the pointer.
+// Writing only real changes (#138) made it rarer but not gone: the icon still swaps on every
+// state, and the bubble came back the same day. So the menu-bar button has NO tooltip at all
+// now. Nothing is lost: the unsaved-dictations warning lives in the menu (historyNotice), the
+// quit alert, and the warning icon; VoiceOver reads the button's accessibility label.
+// The item keeps a fixed (square) length so icon swaps cannot resize it under the pointer.
 import AppKit
 
 enum StatusButton {
-    static func tooltip(pending: Int) -> String {
-        pending > 0 ? "Cadence: \(pending) dictations are only in memory — recover before quitting" : "Cadence"
+    /// Removes any tooltip from the button (an older build or AppKit default may have set one).
+    /// Returns whether it wrote; once cleared it never writes again.
+    @discardableResult
+    static func clearToolTip(on button: NSButton) -> Bool {
+        guard button.toolTip != nil else { return false }
+        button.toolTip = nil
+        return true
     }
 
-    /// Sets the tooltip only when it differs. Returns whether it wrote.
-    @discardableResult
-    static func setToolTip(_ text: String, on button: NSButton) -> Bool {
-        guard button.toolTip != text else { return false }
-        button.toolTip = text
-        return true
+    /// Spoken label for VoiceOver, including the unsaved-dictations warning.
+    static func accessibilityLabel(pending: Int) -> String {
+        pending > 0 ? "Cadence: \(pending) dictations are only in memory — recover before quitting" : "Cadence"
     }
 
     /// Sets the symbol image only when the symbol name changes (`current` is the name last
@@ -38,10 +43,12 @@ enum StatusButton {
         return name
     }
 
-    /// One render of the menu-bar button: tooltip, symbol, and the letter fallback when the
+    /// One render of the menu-bar button: no tooltip, accessibility label, symbol, and the letter fallback when the
     /// symbol is missing. Every write is skipped when its value is already on the button.
     static func render(state: String, symbol: String, pending: Int, current: String?, on button: NSButton) -> String? {
-        setToolTip(tooltip(pending: pending), on: button)
+        clearToolTip(on: button)
+        let label = accessibilityLabel(pending: pending)
+        if button.accessibilityLabel() != label { button.setAccessibilityLabel(label) }
         let shown = setSymbol(symbol, label: state, current: current, on: button)
         if shown == nil {
             if button.image != nil { button.image = nil }
@@ -75,15 +82,14 @@ func runStatusButtonSelftest() -> Int32 {
     func check(_ name: String, _ pass: Bool) { checks.append(["name": name, "pass": pass]) }
 
     let button = CountingButton(frame: .zero)
-    check("tooltip_plain", StatusButton.tooltip(pending: 0) == "Cadence")
-    check("tooltip_pending_warns", StatusButton.tooltip(pending: 2).hasPrefix("Cadence: 2 dictations"))
+    check("label_plain", StatusButton.accessibilityLabel(pending: 0) == "Cadence")
+    check("label_pending_warns", StatusButton.accessibilityLabel(pending: 2).hasPrefix("Cadence: 2 dictations"))
 
-    check("first_tooltip_writes", StatusButton.setToolTip("Cadence", on: button))
-    // A full dictation renders idle → listening → thinking → inserting → done → idle.
-    for _ in 0..<5 { StatusButton.setToolTip(StatusButton.tooltip(pending: 0), on: button) }
-    check("same_tooltip_never_rewritten", button.toolTipWrites == 1)
-    check("changed_tooltip_writes", StatusButton.setToolTip(StatusButton.tooltip(pending: 1), on: button)
-          && button.toolTipWrites == 2 && button.toolTip?.hasPrefix("Cadence: 1") == true)
+    check("fresh_button_no_tooltip_write", !StatusButton.clearToolTip(on: button) && button.toolTipWrites == 0)
+    button.toolTip = "Cadence"   // as an older build left it
+    check("leftover_tooltip_cleared", StatusButton.clearToolTip(on: button) && button.toolTip == nil)
+    for _ in 0..<5 { StatusButton.clearToolTip(on: button) }
+    check("cleared_tooltip_never_rewritten", button.toolTipWrites == 2)
 
     var shown = StatusButton.setSymbol("mic", label: "idle", current: nil, on: button)
     check("first_symbol_writes", shown == "mic" && button.imageWrites == 1)
@@ -95,15 +101,19 @@ func runStatusButtonSelftest() -> Int32 {
     check("missing_symbol_reports_nil",
           StatusButton.setSymbol("not.a.real.symbol.cadence", label: "x", current: shown, on: button) == nil)
 
-    // The render step renderState uses: a whole dictation writes the tooltip once.
+    // The render step renderState uses: a whole dictation never sets a tooltip.
     let bar = CountingButton(frame: .zero)
     var cur: String?
     for (state, symbol) in [("idle", "mic"), ("listening", "mic.fill"), ("thinking", "ellipsis"),
                             ("inserting", "arrow.down.to.line"), ("done", "checkmark"), ("idle", "mic")] {
         cur = StatusButton.render(state: state, symbol: symbol, pending: 0, current: cur, on: bar)
     }
-    check("render_dictation_tooltip_once", bar.toolTipWrites == 1 && bar.toolTip == "Cadence")
+    check("render_dictation_no_tooltip", bar.toolTipWrites == 0 && bar.toolTip == nil)
+    check("render_dictation_voiceover_label", bar.accessibilityLabel() == "Cadence")
     check("render_dictation_symbol_per_change", cur == "mic" && bar.imageWrites == 6)
+    cur = StatusButton.render(state: "idle", symbol: "exclamationmark.triangle", pending: 3, current: cur, on: bar)
+    check("render_pending_warns_voiceover_not_tooltip",
+          bar.toolTip == nil && bar.accessibilityLabel()?.hasPrefix("Cadence: 3") == true)
     let titlesBefore = bar.titleWrites
     cur = StatusButton.render(state: "error", symbol: "not.a.real.symbol.cadence", pending: 0, current: cur, on: bar)
     check("render_missing_symbol_clears_image_shows_letter", cur == nil && bar.image == nil && bar.title == "E")
