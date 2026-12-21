@@ -108,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var secondaryLanguage = HistoryStore.defaultSecondary
     /// Did the key that started the current dictation ask for a translation?
     private var translating = false
+    private var offeredTranslationDownload = false
     /// What the engine currently has applied, so switching keys only crosses the FFI when the
     /// language actually changes.
     var appliedLanguage: String?
@@ -334,6 +335,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         liveInsertion = store?.featureEnabled("live_insertion", default: false) ?? false
         router.copyDictationsEnabled = { [weak self] in self?.copyDictations ?? true }
         router.translateEnabled = { [weak self] in self?.translating ?? false }
+        router.onUntranslated = { [weak self] in
+            guard let self, !self.offeredTranslationDownload else { return }
+            self.offeredTranslationDownload = true  // once per launch
+            self.offerTranslationDownload()
+        }
         router.liveInsertionEnabled = { [weak self] in self?.liveInsertion ?? false }
         hotkeys.handsFreeEnabled = { [weak self] in self?.handsFree ?? true }
         hotkeys.onHandsFreeChanged = { [weak self] on, byHold in
@@ -1121,6 +1127,7 @@ func runTranslate(_ config: Config) -> Int32 {
         return 2
     }
     var words = input
+    var language: String?
     if input.hasSuffix(".wav") {
         guard let samples = try? WavLoader.load16kMono(input) else { return 2 }
         let done = DispatchSemaphore(value: 0)
@@ -1129,6 +1136,7 @@ func runTranslate(_ config: Config) -> Int32 {
             guard let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
                   obj["type"] as? String == "run_insertion" else { return }
             heard = obj["text"] as? String
+            language = obj["language"] as? String
             done.signal()
         }
         guard let engine else { return 1 }
@@ -1142,13 +1150,13 @@ func runTranslate(_ config: Config) -> Int32 {
             print("nothing heard")
             return 1
         }
-        print("heard: \(heard)")
+        print("heard [\(language ?? "?")]: \(heard)")
         words = heard
     }
     var translated: String?
     var finished = false
     DispatchQueue.global(qos: .userInitiated).async {
-        let result = SpeechTranslator.translate(words, timeout: 30)
+        let result = SpeechTranslator.translate(words, heard: language, timeout: 30)
         DispatchQueue.main.async { translated = result; finished = true }
     }
     while !finished { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }

@@ -349,7 +349,10 @@ pub mod whisper {
             if pcm.is_empty() {
                 return Err(AsrError::Empty);
             }
-            if self.partial_state.is_none() {
+            // A state that has decoded a preview keeps the capped encoder, and detecting on that is
+            // unreliable for Spanish. Listen for the language on a fresh one.
+            let detecting = self.partial_lang.is_none() && super::language_set(&self.lang).is_some();
+            if self.partial_state.is_none() || detecting {
                 self.partial_state = Some(
                     self.ctx
                         .create_state()

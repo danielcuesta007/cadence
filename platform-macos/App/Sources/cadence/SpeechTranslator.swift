@@ -24,8 +24,11 @@ enum SpeechTranslator {
         return false
     }
 
-    /// Which way to translate, from the words themselves.
-    static func direction(of text: String) -> (from: String, to: String) {
+    /// Which way to translate. The engine heard the language; the words are only a fallback,
+    /// because a short phrase ("No, normal") reads as either.
+    static func direction(of text: String, heard: String? = nil) -> (from: String, to: String) {
+        if heard == "es" { return ("es", "en") }
+        if heard == "en" { return ("en", "es") }
         let recognizer = NLLanguageRecognizer()
         recognizer.languageConstraints = [.english, .spanish]
         recognizer.processString(text)
@@ -35,11 +38,11 @@ enum SpeechTranslator {
     /// Blocks the calling queue. Never call on main: Apple's session needs main free, so it
     /// would only ever time out. Nil when it cannot translate or takes
     /// longer than `timeout`; the caller then keeps the words as spoken.
-    static func translate(_ text: String, timeout: TimeInterval = 10) -> String? {
+    static func translate(_ text: String, heard: String? = nil, timeout: TimeInterval = 10) -> String? {
         dispatchPrecondition(condition: .notOnQueue(.main))
 #if canImport(Translation) && compiler(>=6.2)
         if #available(macOS 26.0, *) {
-            let way = direction(of: text)
+            let way = direction(of: text, heard: heard)
             let box = ResultBox()
             let done = DispatchSemaphore(value: 0)
             let task = Task.detached(priority: .userInitiated) {

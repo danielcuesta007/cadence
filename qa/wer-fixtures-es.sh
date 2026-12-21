@@ -18,12 +18,16 @@ cd "$(dirname "$0")/fixtures/wer-es"
 # voice | rate | id | reference text
 gen() {
     local voice="$1" rate="$2" id="$3" text="$4"
-    # `say` reads with the default (English) voice when the named one is missing, and still
-    # exits 0. That quietly spoiled six of these clips until 21 Dec 2026.
-    say -v '?' | grep -qE "^${voice//[()]/.} .*es_" || { echo "Spanish voice not installed: $voice" >&2; exit 1; }
     say -v "$voice" -r "$rate" -o "$id.wav" --file-format=WAVE --data-format=LEI16@16000 "$text"
     printf '%s\t%s\n' "$id.wav" "$text" >> manifest.tsv
 }
+
+# `say` reads with the default (English) voice when the named one is missing, and still exits 0.
+# That quietly spoiled six of these clips until 21 Dec 2026. Check all before deleting any.
+installed="$(say -v '?')"
+for voice in "Mónica" "Paulina" "Reed (Spanish (Spain))" "Eddy (Spanish (Mexico))" "Rocko (Spanish (Mexico))"; do
+    grep -qE "^${voice//[()]/.} .*es_" <<<"$installed" || { echo "Spanish voice not installed: $voice" >&2; exit 1; }
+done
 
 setopt null_glob
 rm -f manifest.tsv *.wav

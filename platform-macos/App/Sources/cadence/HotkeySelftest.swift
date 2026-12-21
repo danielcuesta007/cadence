@@ -133,6 +133,8 @@ func runHotkeySelftest() -> Int32 {
               SpeechTranslator.direction(of: "Necesito el contrato firmado antes del viernes") == ("es", "en"))
         check("translate_english_to_spanish",
               SpeechTranslator.direction(of: "I need the signed contract before Friday") == ("en", "es"))
+        check("translate_trusts_the_engine_over_the_words",
+              SpeechTranslator.direction(of: "I need the signed contract", heard: "es") == ("es", "en"))
         let ok = EffectRouter.finalText("hola", translating: true) { _ in "hello" }
         check("translated_text_is_inserted", ok == ("hello", false))
         let failed = EffectRouter.finalText("hola", translating: true) { _ in nil }

@@ -228,7 +228,9 @@ impl<'a> Pipeline<'a> {
                     }),
                 }
             }
-            Effect::RunInsertion { utterance, text } => {
+            Effect::RunInsertion {
+                utterance, text, ..
+            } => {
                 report.final_text = Some(text.clone());
                 let t = Instant::now();
                 let outcome = self.sink.insert(&text);
