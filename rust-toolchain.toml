@@ -1,0 +1,7 @@
+# Pinned for #129: Rust 1.97 links proc-macro dylibs that dyld on macOS 27 rejects
+# ("mis-aligned LINKEDIT string pool") whenever MACOSX_DEPLOYMENT_TARGET is set, and
+# .cargo/config.toml always sets it. 1.100.1 is the first version verified to build.
+# rustup installs this automatically on first cargo run (locally and in CI).
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

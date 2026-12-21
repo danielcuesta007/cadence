@@ -102,7 +102,7 @@ Settings:
   insertion still copies the text for recovery. A newer clipboard write during the paste
   transaction is preserved.
 - **Hands-Free: Double-Tap or Hold 10 s** (on by default): turn off for hold-only controls (no double-tap, and a hold of any length finishes on release).
-- **Noisy Room Mode** (off by default): a more careful decode for rooms with other people talking. In testing it made about a fifth fewer mistakes with chatter as loud as you, but results take roughly 70% longer.
+- **Noisy Room Mode** (off by default): a more careful decode for rooms with other people talking. In testing it made about a fifth fewer mistakes with chatter as loud as you, but results take roughly 70% longer. **Triple-tap** either dictation key to turn it on or off: the pill flashes "noisy room on" or "off", and shows a pink "noisy room" tag while you dictate with it on. Triple-tap needs Hands-Free on.
 - **Experimental Features → Live Insertion (Supported Fields)** (off by default): provisional
   words appear in readable, editable Accessibility fields while you speak; the final
   transcript replaces the preview once. This does not send/submit a form or press Return.
@@ -212,7 +212,7 @@ Model weights are gitignored and fetched on demand, with SHA-256 pins verified a
 models/fetch-models.sh          # ~700 MB total across tiers
 ```
 
-The app bundles `ggml-small.bin` (multilingual). `ggml-base.en.bin` is kept as the golden
+The app bundles `ggml-small-q8_0.bin`: the multilingual small model stored at 8 bits, 252 MB instead of 465 MB, with the same measured accuracy (see DECISIONS #27). `ggml-base.en.bin` is kept as the golden
 rollback and as the baseline the accuracy harness compares against.
 
 ## Building
@@ -258,12 +258,13 @@ platform-macos/.build/release/cadence selftest-widget    # desktop stats, stale 
 platform-macos/.build/release/cadence selftest-stats     # dashboard metric maths
 platform-macos/.build/release/cadence selftest-store     # store key: keep, rescue, or reset
 python3 -m unittest discover -s tools -p 'test_*.py'      # log recovery (tools/recover_from_log.py)
-platform-macos/.build/release/cadence selftest-hotkeys   # PTT, double-tap hands-free and app chords
+platform-macos/.build/release/cadence selftest-hotkeys   # PTT, double/triple-tap gestures, pill tags, app chords
 platform-macos/.build/release/cadence selftest-delivery  # safe live previews, recovery, UTF-16 ranges
 platform-macos/.build/release/cadence selftest-lifecycle # startup, heartbeat, shutdown evidence
 platform-macos/.build/release/cadence selftest-appearance [--out dir]  # light/dark renders
 platform-macos/.build/release/cadence selftest-history   # isolated save failures, recovery, legacy preservation, quit
 platform-macos/.build/release/cadence selftest-capture   # mic route log, built-in pin policy
+platform-macos/.build/release/cadence selftest-status    # menu-bar tooltip/icon only rewritten on change
 qa/wer-harness.sh                                  # word error rate + ASR latency together
 qa/noise-bench.sh <model.bin> [label]              # same, under synthetic babble/music at 10/5/0 dB
 qa/spine-selftest.sh                               # end-to-end WAV to inserted text

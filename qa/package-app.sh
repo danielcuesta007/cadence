@@ -17,7 +17,7 @@ BIN=platform-macos/.build/release/cadence
 # failed: English kept working (base.en is a fine English model), Spanish became word salad,
 # and the language pin looked correct the whole way down, because whisper's .en tiers accept a
 # language argument and ignore it. That shipped for six days before anyone noticed.
-MODEL=${CADENCE_BUNDLE_MODEL:-models/artifacts/ggml-small.bin}
+MODEL=${CADENCE_BUNDLE_MODEL:-models/artifacts/ggml-small-q8_0.bin}
 APP=dist/Cadence.app
 
 # The version lives in ONE place: the first entry of releases.json (see its _about).

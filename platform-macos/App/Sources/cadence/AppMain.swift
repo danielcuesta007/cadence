@@ -70,6 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let verbatimItem = NSMenuItem(title: "Verbatim (No Cleanup)", action: nil, keyEquivalent: "v")
     let builtInMicItem = NSMenuItem(
         title: "Always Use Built-in Microphone", action: nil, keyEquivalent: "")
+    let micGraceItem = NSMenuItem(
+        title: "Keep AirPods Mic Open 30 s (Smoother Music)", action: nil, keyEquivalent: "")
     let voiceIsolationItem = NSMenuItem(
         title: "Voice Isolation (Experimental)", action: nil, keyEquivalent: "")
     let retentionItem = NSMenuItem(title: "Keep History", action: nil, keyEquivalent: "")
@@ -115,6 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Metal atexit teardown aborts (see quit()).
     func applicationWillTerminate(_ notification: Notification) {
         hotkeys.stop()
+        capture.endGrace()
         capture.stop()
         engine = nil
         lifecycle.stop(reason: terminationReason)
@@ -131,7 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.router.log("lifecycle system logout or shutdown requested")
             LogFile.flush()
         }
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // Square, not variable: icon swaps between dictation states must not resize the item
+        // under the pointer, or AppKit can strand its "Cadence" tooltip on screen (#138).
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         renderState("idle")
 
         // Remember the app the user was in before Cadence, so the dashboard's Re-insert has a
@@ -230,6 +235,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         builtInMicItem.action = #selector(toggleBuiltInMic)
         builtInMicItem.target = self
         menu.addItem(builtInMicItem)
+        // Releasing an AirPods mic flips them back to music mode (a glitch at insert); this
+        // holds a Bluetooth mic open between dictations. Off by default: the mic indicator
+        // stays on for those 30 s, though no audio is used or kept.
+        micGraceItem.action = #selector(toggleMicGrace)
+        micGraceItem.target = self
+        menu.addItem(micGraceItem)
         // Apple AEC + noise suppression on capture (café/office ambience otherwise leaks
         // into transcripts). Fallback logic in AudioCapture keeps it from ever blocking.
         voiceIsolationItem.action = #selector(toggleVoiceIsolation)
@@ -309,6 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         copyDictations = store?.featureEnabled("copy_dictations", default: true) ?? true
         handsFree = store?.featureEnabled("hands_free", default: true) ?? true
         noisyRoom = store?.featureEnabled("noisy_room", default: false) ?? false
+        overlay.setNoisyRoom(noisyRoom)
         liveInsertion = store?.featureEnabled("live_insertion", default: false) ?? false
         router.copyDictationsEnabled = { [weak self] in self?.copyDictations ?? true }
         router.liveInsertionEnabled = { [weak self] in self?.liveInsertion ?? false }
@@ -326,6 +338,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.retainAudioEnabled = { [weak self] in self?.retainAudio ?? false }
         capture.preferBuiltInMic = store?.preferBuiltInMic ?? false
+        capture.bluetoothGrace = (store?.featureEnabled("bluetooth_mic_grace", default: false) ?? false) ? AudioCapture.defaultBluetoothGrace : 0
         capture.voiceIsolation = store?.voiceIsolation ?? true
         updatePendingHistoryUI(warn: false)
         router.engine = { [weak self] in self?.engine }
@@ -333,6 +346,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             self.renderState(state)
             if state == "idle" || state == "thinking" { self.hotkeys.resetGesture() }
+            if self.noisyToggle.state(state) {
+                self.setNoisyRoom(!self.noisyRoom, via: "triple tap")
+                self.flashNoisyRoom()
+            }
             self.updatePendingHistoryUI()
             if state == "idle", let a = self.activity {
                 ProcessInfo.processInfo.endActivity(a)
@@ -350,6 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return
             }
             self.pttSwallowed = false
+            self.noisyToggle.dictationStarted()
             // Never dictate into our own recovery/quit confirmation dialog.
             guard NSApp.modalWindow == nil else { self.pttSwallowed = true; self.hotkeys.resetGesture(); return }
             // Per-app rule: dictation is off here — say so briefly, touch nothing else.
@@ -396,6 +414,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             self.pttSwallowed = false
             self.engine?.cancel()
+        }
+        // Three quick taps: the taps themselves started a dictation with no speech in it, so
+        // throw that away, then flip Noisy Room Mode once idle (never under a live utterance;
+        // see NoisyToggleGate). Waiting for idle also keeps the router's "cancelled" pill
+        // from painting over the confirmation.
+        hotkeys.onTripleTap = { [weak self] _ in
+            guard let self else { return }
+            self.pttSwallowed = false
+            switch self.noisyToggle.request(idle: self.router.activeState == "idle" || self.engine == nil) {
+            case .applyNow:
+                self.setNoisyRoom(!self.noisyRoom, via: "triple tap")
+                self.flashNoisyRoom()
+            case .cancelThenApply:
+                self.engine?.cancel()
+            }
         }
         hotkeys.onCancel = { [weak self] in self?.engine?.cancel() }
         hotkeys.onUndo = { [weak self] in self?.router.undoLastInsertion() }
@@ -474,7 +507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             self.router.log(
                                 "WARNING: \(model) is English-only — \(pinned.joined(separator: "/")) "
                                     + "dictation cannot work. Repackage with "
-                                    + "CADENCE_BUNDLE_MODEL=models/artifacts/ggml-small.bin")
+                                    + "CADENCE_BUNDLE_MODEL=models/artifacts/ggml-small-q8_0.bin")
                         }
                     }
                     self.renderState("idle")
@@ -552,19 +585,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastRenderedState = state
         let pending = PendingHistory.shared.count
         let name = state == "idle" && pending > 0 ? "exclamationmark.triangle" : Self.statusSymbol(state: state, verbatim: verbatimMode)
-        statusItem.button?.toolTip = pending > 0 ? "Cadence: \(pending) dictations are only in memory — recover before quitting" : "Cadence"
-        if let image = NSImage(systemSymbolName: name, accessibilityDescription: state) {
-            image.isTemplate = true
-            statusItem.button?.image = image
-            statusItem.button?.title = ""
-        } else {
-            statusItem.button?.title = state.prefix(1).uppercased()
+        // Only real changes reach the button: re-setting the tooltip on every state left a
+        // stuck "Cadence" tooltip on screen (see StatusButton.swift).
+        if let button = statusItem.button {
+            renderedSymbol = StatusButton.render(state: state, symbol: name, pending: pending,
+                                                 current: renderedSymbol, on: button)
         }
         stateMenuItem.title = engine == nil
             ? "Loading model…" : state.capitalized + (verbatimMode ? " — Verbatim" : "")
     }
 
     private var lastRenderedState = "idle"
+    private var renderedSymbol: String?
 
     private var dashboard: DashboardWindowController?
 
@@ -582,10 +614,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Between utterances only, like the gesture settings: a mid-dictation flip would
         // decode the current utterance with a mode the user didn't start it in.
         guard router.activeState == "idle" else { return }
-        noisyRoom.toggle()
+        setNoisyRoom(!noisyRoom, via: "menu")
+    }
+
+    /// One path for every way the mode changes (menu, triple tap), so the store, the core,
+    /// the pill tag and the log never disagree.
+    func setNoisyRoom(_ on: Bool, via source: String) {
+        noisyRoom = on
         historyStore?.setFeature("noisy_room", enabled: noisyRoom)
         engine?.setNoisyRoom(noisyRoom)  // next decode — no model reload
-        router.log("noisy room mode \(noisyRoom ? "on" : "off")\(Self.beamOverrideNote)")
+        overlay.setNoisyRoom(noisyRoom)
+        router.log("noisy room mode \(noisyRoom ? "on" : "off") (\(source))\(Self.beamOverrideNote)")
+    }
+
+    private var noisyToggle = NoisyToggleGate()
+    /// Briefly says which way the mode went. Deferred one turn: the router fades the pill
+    /// right after reporting idle, and show() cancels that fade.
+    func flashNoisyRoom() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.overlay.show(state: self.noisyRoom ? "noisy_room_on" : "noisy_room_off", chip: nil)
+            self.overlay.scheduleFade(after: 1.2)
+        }
     }
 
     /// `CADENCE_BEAM` (A/B runs) beats the menu in the core, so say so wherever the log names
@@ -643,6 +693,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loginItem.isEnabled = Bundle.main.bundlePath.hasSuffix(".app")
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         builtInMicItem.state = capture.preferBuiltInMic ? .on : .off
+        micGraceItem.state = capture.bluetoothGrace > 0 ? .on : .off
         voiceIsolationItem.state = capture.voiceIsolation ? .on : .off
         for item in languageItem.submenu?.items ?? [] {
             item.state = (item.representedObject as? String) == dictationLanguage ? .on : .off
@@ -742,6 +793,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         capture.setPreferBuiltInMic(on)
         historyStore?.setPreferBuiltInMic(on)
         router.log("always built-in mic → \(on ? "on" : "off (headset mic when connected)")")
+    }
+
+    @objc func toggleMicGrace() {
+        let on = capture.bluetoothGrace == 0
+        capture.bluetoothGrace = on ? AudioCapture.defaultBluetoothGrace : 0
+        if !on { capture.endGrace() }
+        historyStore?.setFeature("bluetooth_mic_grace", enabled: on)
+        router.log("keep AirPods mic open → \(on ? "on (\(Int(AudioCapture.defaultBluetoothGrace)) s)" : "off")")
     }
 
     @objc func toggleVoiceIsolation() {
@@ -986,6 +1045,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Appearance.apply(store.appearance)
         hotkeys.resetGesture()
         engine?.setNoisyRoom(noisyRoom)
+        overlay.setNoisyRoom(noisyRoom)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

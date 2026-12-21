@@ -248,12 +248,34 @@ v0.1.3 download, app branding and widget instructions remain current.
 
 ## Handoff
 
+**15 Nov 2026 — Noisy Room Mode on the pill + triple tap (feat/noisy-pill-triple-tap).**
+Daniel: "build into the pill an indicator that tells you whether the loud noise room thing
+is on, make it so that triple tap turns it on or off". A third quick tap (judged on its release) after a double-tap
+latch (second tap <= maxTapDuration, third press within interTapGap of its release) is
+`PTTArbiter.Decision.tripleTap`: the speechless utterance is cancelled and the mode flips
+through one `setNoisyRoom(_:via:)` path (store, core, pill, log `noisy room mode on (triple
+tap)`). Tap-then-hold, the 10 s hold latch, typing, the other key and Hands-Free off never
+trigger it. The pill flashes "◉ noisy room on" / "○ noisy room off" after the cancel settles
+and tags listening/thinking with a pink "noisy room" label. selftest-hotkeys +12 checks
++ NoisyToggleGate (planted bugs caught each time). Installed locally 15 Nov (labelled 0.1.8 (14), also
+carries dev's opt-in #106); verified live with synthesized Right-Option taps: on/off/on in
+the log, no text typed, pill screenshots. Left ON for Daniel's loud-room test. Rollback:
+`~/Applications/Cadence.app.pre-noisypill-20261115T202526` (stable 0.1.8).
+
 _No active source handoff._ Step 19 is released and live (see receipt above).
-Installed local app remains 0.1.7(13) with the separate #106 AirPods experiment;
-Daniel has not answered whether to replace it with stable 0.1.8. Do not merge
-#106 without its A/B acceptance or overwrite the installed experiment silently.
-Source/history/keys and backups were preserved. Real voice and first install
-on another account/macOS14 hardware remain manual acceptance, not completed tests.
+
+November 11 closeout: actual installed bundle is stable 0.1.8 (14), verified from
+its Info.plist; the November 5 stable-install receipt supersedes the old unanswered
+installation choice. PR #106 merged into dev on November 11 at 21:20 UTC
+(7c9c02db9880); it is not part of the current public/installed 0.1.8 release.
+Do not silently install a new AirPods experiment or infer human A/B acceptance
+from the merge. Existing source/history/keys and rollback apps remain preserved.
+
+Real EN/ES/verbatim/long dictation, noisy-room/AirPods A/B, first install on another
+account and macOS14/older hardware remain manual acceptance. The earlier dormant
+coding session is consolidated into this canonical handoff; these checks remain
+open. No new release, build, installation or live voice test was performed during
+this closeout.
 
 ### Historical handoffs (superseded by Step 19 above)
 

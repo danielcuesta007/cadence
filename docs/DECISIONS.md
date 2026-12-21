@@ -112,3 +112,14 @@ Format: date · decision · why · reversibility. Larger decisions get an ADR in
     Forced quit/crash/shutdown can lose those unsaved records. Legacy plaintext
     files are preserved, not automatically deleted. Audio is not retained for
     memory-only recovery. Existing local key custody is unchanged and disclosed.
+
+## 2026-12-03 (smaller download)
+
+27. **Bundle the 8-bit small model (`ggml-small-q8_0.bin`)** — a friend's feedback: on-device
+    is great, but a 433 MB download "would be a lot, not user friendly". The model is ~98% of
+    the app. On the §30 harness (same binary, same fixtures) q8_0 matched ggml-small.bin in
+    English (1.778% WER, 4/225 words) and Spanish (21.0% vs 21.5%) at the same speed, for 252
+    MB instead of 465 MB. q5_1 (181 MB) was within noise (2.222% EN, 17.8% ES) but costs one
+    English word on this set, so it waits for human-speech fixtures (#123). Fixtures are
+    synthesized with `say`; reliable for comparing builds, not as absolute accuracy.
+
