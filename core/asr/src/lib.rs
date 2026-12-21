@@ -41,7 +41,7 @@ pub trait AsrEngine {
     fn reset_stream(&mut self) {}
 
     /// Set the decode language: "auto" (detect per utterance, multilingual models only) or an
-    /// ISO code like "en"/"es". Cheap — language is a per-decode parameter, not baked into the
+    /// ISO code like "en"/"es", or a set like "en+es" (whichever is spoken). Cheap — language is a per-decode parameter, not baked into the
     /// loaded model, so this takes effect on the next `transcribe`. Default no-op for engines
     /// (like the mock) that don't decode. Empty string is ignored by convention.
     fn set_language(&mut self, _lang: &str) {}
@@ -57,6 +57,27 @@ pub trait AsrEngine {
     /// the menu; takes effect on the next refined `transcribe`. Default no-op for engines that
     /// don't decode.
     fn set_noisy_room(&mut self, _on: bool) {}
+}
+
+/// A choice like "en+es" means "whichever of these is being spoken". Whisper's own "auto" weighs
+/// all 99 languages and can wander off to a third one; choosing between the two the user speaks
+/// cannot. Returns None for a single language or "auto".
+#[cfg_attr(not(feature = "whisper"), allow(dead_code))]
+fn language_set(code: &str) -> Option<Vec<&str>> {
+    let set: Vec<&str> = code.split('+').filter(|c| !c.is_empty()).collect();
+    (set.len() > 1).then_some(set)
+}
+
+/// The likeliest of `codes`; the first one when nothing scores (an English-only model, say).
+#[cfg_attr(not(feature = "whisper"), allow(dead_code))]
+fn likeliest<'a>(codes: &[&'a str], score: impl Fn(&str) -> f32) -> &'a str {
+    let mut best = codes[0];
+    for &code in &codes[1..] {
+        if score(code) > score(best) {
+            best = code;
+        }
+    }
+    best
 }
 
 /// Deterministic mock for tests and for machines without a model present.
@@ -90,6 +111,9 @@ pub mod whisper {
         FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters, WhisperState,
     };
 
+    /// Audio the live preview needs before its language guess is kept for the utterance (2 s).
+    const SETTLED_SAMPLES: usize = 32_000;
+
     pub struct WhisperAsr {
         ctx: WhisperContext,
         threads: i32,
@@ -107,6 +131,9 @@ pub mod whisper {
         /// "just work". An explicit ISO code ("en", "es") pins it. Resolved once from
         /// `CADENCE_LANG` at load; see [`resolve_language`].
         lang: String,
+        /// The preview's settled language for this utterance when `lang` is a set ("en+es").
+        /// The final pass always decides again, from the whole recording.
+        partial_lang: Option<String>,
         /// Personal-dictionary bias (§): fed to whisper as `initial_prompt` on the refined pass
         /// so proper nouns / jargon the user added decode with the right spelling. Empty = no
         /// bias. Set by the shell from the stored vocabulary.
@@ -214,6 +241,7 @@ pub mod whisper {
                 partial_state: None,
                 partial_audio_ctx: 0,
                 lang: resolve_language(),
+                partial_lang: None,
                 prompt: String::new(),
                 noisy_room: false,
             })
@@ -225,14 +253,23 @@ pub mod whisper {
             self.partial_audio_ctx = frames;
         }
 
-        /// What to record as the utterance's language. A pinned code is reported as-is; "auto"
-        /// leaves it unknown (whisper detected it internally, but we don't surface the id here).
-        fn reported_language(&self) -> Option<String> {
-            if self.lang == "auto" {
-                None
-            } else {
-                Some(self.lang.clone())
-            }
+        /// The one language to decode in: `lang` itself, or the likelier member of a set.
+        fn spoken_language(&self, state: &mut WhisperState, pcm: &[f32]) -> String {
+            let Some(set) = super::language_set(&self.lang) else {
+                return self.lang.clone();
+            };
+            let threads = self.threads as usize;
+            let probs = state
+                .pcm_to_mel(pcm, threads)
+                .and_then(|()| state.lang_detect(0, threads))
+                .map(|(_, probs)| probs)
+                .unwrap_or_default();
+            let score = |code: &str| {
+                whisper_rs::get_lang_id(code)
+                    .and_then(|id| probs.get(id as usize).copied())
+                    .unwrap_or(0.0)
+            };
+            super::likeliest(&set, score).to_string()
         }
     }
 
@@ -257,6 +294,12 @@ pub mod whisper {
         params
     }
 
+    /// What to record as the utterance's language: the code it was decoded in. "auto" stays
+    /// unknown (whisper detected it internally, but we don't surface the id here).
+    fn reported_language(decoded: String) -> Option<String> {
+        (decoded != "auto").then_some(decoded)
+    }
+
     impl AsrEngine for WhisperAsr {
         fn transcribe(&mut self, pcm: &[f32]) -> Result<Transcript, AsrError> {
             if pcm.is_empty() {
@@ -266,9 +309,10 @@ pub mod whisper {
                 .ctx
                 .create_state()
                 .map_err(|e| AsrError::Engine(format!("state: {e}")))?;
+            let lang = self.spoken_language(&mut state, pcm);
             let mut params = FullParams::new(refined_strategy(self.noisy_room));
             params.set_n_threads(self.threads);
-            params.set_language(Some(&self.lang));
+            params.set_language(Some(&lang));
             if env_flag("CADENCE_SUPPRESS_NST") {
                 params.set_suppress_nst(true);
             }
@@ -297,7 +341,7 @@ pub mod whisper {
             Ok(Transcript {
                 instant: None,
                 refined,
-                language: self.reported_language(),
+                language: reported_language(lang),
             })
         }
 
@@ -305,37 +349,49 @@ pub mod whisper {
             if pcm.is_empty() {
                 return Err(AsrError::Empty);
             }
-            if self.partial_state.is_none() {
+            // A state that has decoded a preview keeps the capped encoder, and detecting on that is
+            // unreliable for Spanish. Listen for the language on a fresh one.
+            let detecting = self.partial_lang.is_none() && super::language_set(&self.lang).is_some();
+            if self.partial_state.is_none() || detecting {
                 self.partial_state = Some(
                     self.ctx
                         .create_state()
                         .map_err(|e| AsrError::Engine(format!("partial state: {e}")))?,
                 );
             }
-            let params = fast_params(self.threads, self.partial_audio_ctx, &self.lang);
-            let state = self.partial_state.as_mut().expect("state just ensured");
-            state
-                .full(params, pcm)
-                .map_err(|e| AsrError::Engine(format!("partial decode: {e}")))?;
-            let text = collect_text(state);
+            let mut state = self.partial_state.take().expect("state just ensured");
+            let lang = match &self.partial_lang {
+                Some(settled) => settled.clone(),
+                None => self.spoken_language(&mut state, pcm),
+            };
+            if pcm.len() >= SETTLED_SAMPLES {
+                self.partial_lang = Some(lang.clone());
+            }
+            let params = fast_params(self.threads, self.partial_audio_ctx, &lang);
+            let decoded = state.full(params, pcm);
+            let text = collect_text(&state);
+            self.partial_state = Some(state);
+            decoded.map_err(|e| AsrError::Engine(format!("partial decode: {e}")))?;
             if text.is_empty() {
                 return Err(AsrError::Empty);
             }
             Ok(Transcript {
                 instant: Some(text.clone()),
                 refined: text,
-                language: self.reported_language(),
+                language: reported_language(lang),
             })
         }
 
         fn reset_stream(&mut self) {
             self.partial_state = None;
+            self.partial_lang = None;
         }
 
         fn set_language(&mut self, lang: &str) {
             let lang = lang.trim();
-            if !lang.is_empty() {
+            if !lang.is_empty() && !lang.eq_ignore_ascii_case(&self.lang) {
                 self.lang = lang.to_lowercase();
+                self.partial_lang = None;
             }
         }
 
@@ -565,6 +621,26 @@ pub(crate) fn parse_flag(v: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_plus_makes_a_language_set() {
+        assert_eq!(language_set("en+es"), Some(vec!["en", "es"]));
+        for single in ["en", "es", "auto", "", "en+", "+"] {
+            assert_eq!(language_set(single), None, "{single}");
+        }
+    }
+
+    #[test]
+    fn likeliest_picks_within_the_set_and_falls_back_to_the_first() {
+        let heard = |code: &str| match code {
+            "pt" => 0.6, // a third language scoring highest must not win
+            "es" => 0.3,
+            "en" => 0.1,
+            _ => 0.0,
+        };
+        assert_eq!(likeliest(&["en", "es"], heard), "es");
+        assert_eq!(likeliest(&["en", "es"], |_| 0.0), "en");
+    }
 
     #[test]
     fn captions_are_stripped() {

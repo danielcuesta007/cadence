@@ -375,12 +375,17 @@ impl Orchestrator {
                 u.final_text = Some(text.clone());
                 u.pending = Some(Pending::Insertion);
                 let chip = Self::overall_location(u);
+                let language = u.language.clone();
                 self.state = State::Inserting;
                 fx.push(Effect::ShowOverlay {
                     state: State::Inserting,
                     location_chip: Some(chip),
                 });
-                fx.push(Effect::RunInsertion { utterance, text });
+                fx.push(Effect::RunInsertion {
+                    utterance,
+                    text,
+                    language,
+                });
             }
             Event::CleanupFailed {
                 utterance,
@@ -408,12 +413,17 @@ impl Orchestrator {
                     u.final_text = Some(text.clone());
                     u.pending = Some(Pending::Insertion);
                     let chip = Self::overall_location(u);
+                    let language = u.language.clone();
                     self.state = State::Inserting;
                     fx.push(Effect::ShowOverlay {
                         state: State::Inserting,
                         location_chip: Some(chip),
                     });
-                    fx.push(Effect::RunInsertion { utterance, text });
+                    fx.push(Effect::RunInsertion {
+                        utterance,
+                        text,
+                        language,
+                    });
                 }
             }
 

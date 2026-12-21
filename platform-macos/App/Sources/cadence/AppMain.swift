@@ -88,16 +88,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         title: "Left-Option Speaks", action: nil, keyEquivalent: "")
     /// Language menu: label → code passed to the core ("auto" detects per utterance).
     static let languageChoices: [(String, String)] = [
-        ("Automatic", "auto"), ("English", "en"), ("Spanish", "es"),
+        ("English and Spanish", "en+es"), ("English", "en"), ("Spanish", "es"),
+        ("Automatic (Any Language)", "auto"),
     ]
     /// The second key adds "Off" — it can be unbound if the user needs Left-Option for typing.
-    static let secondaryLanguageChoices: [(String, String)] = [("Off", "off")] + languageChoices
+    static let secondaryLanguageChoices: [(String, String)] = [("Off", "off")]
+        + (SpeechTranslator.available
+            ? [("Translate English ↔ Spanish", SpeechTranslator.choice)] : [])
+        + languageChoices
+    /// What the core should listen for: "translate" is the shell's own idea, not a language.
+    static func engineLanguage(_ code: String) -> String {
+        code == SpeechTranslator.choice ? SpeechTranslator.spoken : code
+    }
     /// Cached so menuNeedsUpdate can tick the current choice without hitting the DB.
-    /// Both default to a *pinned* language rather than "auto" on purpose: detection costs
-    /// ~160 ms per utterance in both languages and, for Spanish, 8 points of WER (21.5 % auto
-    /// vs 13.6 % pinned, §30). Two keys mean the user never trades speed for bilingualism.
-    var dictationLanguage = "en"
-    var secondaryLanguage = "es"
+    /// Right-Option takes either language and Left-Option translates (Daniel, 21 Dec 2026).
+    /// Choosing between two languages costs one extra encode per dictation; a user who speaks
+    /// only one can pin it in the menu.
+    var dictationLanguage = HistoryStore.defaultPrimary
+    var secondaryLanguage = HistoryStore.defaultSecondary
+    /// Did the key that started the current dictation ask for a translation?
+    private var translating = false
+    private var offeredTranslationDownload = false
     /// What the engine currently has applied, so switching keys only crosses the FFI when the
     /// language actually changes.
     var appliedLanguage: String?
@@ -314,8 +325,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.global(qos: .utility).async { StatsExport.write() }
         disabledApps = store?.disabledApps() ?? []
         retainAudio = store?.retainAudioEnabled ?? false
-        dictationLanguage = store?.dictationLanguage ?? "en"
-        secondaryLanguage = store?.secondaryLanguage ?? "es"
+        dictationLanguage = store?.dictationLanguage ?? HistoryStore.defaultPrimary
+        secondaryLanguage = store?.secondaryLanguage ?? HistoryStore.defaultSecondary
         verbatimMode = store?.verbatimMode ?? false
         copyDictations = store?.featureEnabled("copy_dictations", default: true) ?? true
         handsFree = store?.featureEnabled("hands_free", default: true) ?? true
@@ -323,6 +334,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         overlay.setNoisyRoom(noisyRoom)
         liveInsertion = store?.featureEnabled("live_insertion", default: false) ?? false
         router.copyDictationsEnabled = { [weak self] in self?.copyDictations ?? true }
+        router.translateEnabled = { [weak self] in self?.translating ?? false }
+        router.onUntranslated = { [weak self] in
+            guard let self, !self.offeredTranslationDownload else { return }
+            self.offeredTranslationDownload = true  // once per launch
+            self.offerTranslationDownload()
+        }
         router.liveInsertionEnabled = { [weak self] in self?.liveInsertion ?? false }
         hotkeys.handsFreeEnabled = { [weak self] in self?.handsFree ?? true }
         hotkeys.onHandsFreeChanged = { [weak self] on, byHold in
@@ -383,6 +400,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // the worker reads before each decode, so it lands ahead of both passes.
             let lang = self.language(for: key)
             self.applyLanguage(lang)
+            self.translating = lang == SpeechTranslator.choice
             // Which key, and what it pinned. Without this line a "Spanish came out English"
             // report is unfalsifiable from the log — the two candidate causes (wrong key
             // pressed vs. right key resolving to the wrong language) look identical.
@@ -729,6 +747,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Cross the FFI only when the language actually changes — holding the same key
     /// repeatedly should cost nothing.
     func applyLanguage(_ code: String) {
+        let code = Self.engineLanguage(code)
         guard code != appliedLanguage else { return }
         engine?.setLanguage(code)  // instant — no model reload
         appliedLanguage = code
@@ -749,6 +768,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         historyStore?.setSecondaryLanguage(code)
         let label = Self.secondaryLanguageChoices.first { $0.1 == code }?.0 ?? code
         router.log("Left-Option speaks → \(label) (\(code))")
+        if code == SpeechTranslator.choice { offerTranslationDownload() }
+    }
+
+    /// macOS downloads translation languages itself; without them the words land untranslated.
+    private func offerTranslationDownload() {
+        SpeechTranslator.checkInstalled { installed in
+            guard !installed else { return }
+            let alert = NSAlert()
+            alert.messageText = "Download English and Spanish first"
+            alert.informativeText = "In Language & Region, click Translation Languages and "
+                + "download English and Spanish. After that, translation works offline. "
+                + "Until then, Left-Option types your words as you said them."
+            alert.addButton(withTitle: "Open Settings")
+            alert.addButton(withTitle: "Later")
+            NSApp.activate(ignoringOtherApps: true)
+            if alert.runModal() == .alertFirstButtonReturn,
+               let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") {
+                NSWorkspace.shared.open(url)
+            }
+        }
     }
 
     @objc func showDictionary() {
@@ -1076,6 +1115,53 @@ func runApp(_ config: Config) {
     let delegate = AppDelegate(config: config)
     app.delegate = delegate
     app.run()
+}
+
+// MARK: - Translation by hand
+
+/// `cadence translate "text"` or `cadence translate clip.wav`. A clip goes through the real
+/// engine exactly as Left-Option would send it, but nothing is typed or copied anywhere.
+func runTranslate(_ config: Config) -> Int32 {
+    guard let input = config.wav else {
+        FileHandle.standardError.write(Data("translate needs text or a wav path\n".utf8))
+        return 2
+    }
+    var words = input
+    var language: String?
+    if input.hasSuffix(".wav") {
+        guard let samples = try? WavLoader.load16kMono(input) else { return 2 }
+        let done = DispatchSemaphore(value: 0)
+        var heard: String?
+        let engine = CoreEngine(backend: makeBackend(config)) { json in
+            guard let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+                  obj["type"] as? String == "run_insertion" else { return }
+            heard = obj["text"] as? String
+            language = obj["language"] as? String
+            done.signal()
+        }
+        guard let engine else { return 1 }
+        engine.setLanguage(AppDelegate.engineLanguage(SpeechTranslator.choice))
+        engine.triggerDown(verbatim: config.verbatim)
+        for start in stride(from: 0, to: samples.count, by: 1600) {
+            engine.pushAudio(Array(samples[start..<min(start + 1600, samples.count)]), level: 0.5)
+        }
+        engine.triggerUp()
+        guard done.wait(timeout: .now() + 60) == .success, let heard else {
+            print("nothing heard")
+            return 1
+        }
+        print("heard [\(language ?? "?")]: \(heard)")
+        words = heard
+    }
+    var translated: String?
+    var finished = false
+    DispatchQueue.global(qos: .userInitiated).async {
+        let result = SpeechTranslator.translate(words, heard: language, timeout: 30)
+        DispatchQueue.main.async { translated = result; finished = true }
+    }
+    while !finished { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+    print(translated ?? "translation unavailable")
+    return translated == nil ? 1 : 0
 }
 
 // MARK: - WAV-injection selftest

@@ -186,6 +186,9 @@ pub enum Effect {
     RunInsertion {
         utterance: UtteranceId,
         text: String,
+        /// The language the text was decoded in, so the shell translates the right way.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        language: Option<String>,
     },
     /// Copy text to clipboard + toast — the words are never lost (§29).
     NotifyTextOnClipboard { text: String },

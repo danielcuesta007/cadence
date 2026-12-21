@@ -94,7 +94,8 @@ fn happy_path_local_only() {
     assert_eq!(m.state(), State::Inserting);
     assert!(has(
         &fx,
-        |e| matches!(e, Effect::RunInsertion { text, .. } if text == "Hello world.")
+        |e| matches!(e, Effect::RunInsertion { text, language, .. }
+            if text == "Hello world." && language.as_deref() == Some("en"))
     ));
 
     let fx = m.handle(Event::InsertionCompleted {

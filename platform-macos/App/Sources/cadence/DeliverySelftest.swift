@@ -83,6 +83,38 @@ func runDeliverySelftest() -> Int32 {
         check("sliding_window_retains_opening", transcript.update("three four five six", sliding: true) == "one two three four five six")
         check("ambiguous_overlap_waits_for_final", transcript.update("unrelated tail", sliding: true) == "one two three four five six")
     }
+    // Translation. The guard always refuses here, so a failing check can never type anywhere.
+    for moves in [true, false] {
+        let pb = NSPasteboard(name: NSPasteboard.Name("com.cadence.translate-test.\(UUID())"))
+        defer { pb.releaseGlobally() }
+        var front: pid_t = 1
+        var heardLanguage: String?
+        var recorded: String?
+        let idle = DispatchSemaphore(value: 0)
+        let router = EffectRouter()
+        router.uiQueue = nil
+        router.earconsEnabled = false
+        router.pasteboard = pb
+        router.insertionGuard = { "test" }
+        router.translateEnabled = { true }
+        router.frontmostApp = { front }
+        router.translate = { _, heard in
+            heardLanguage = heard
+            if moves { front = 2 }
+            return "I need the contract"
+        }
+        router.onIdle = { recorded = $0; idle.signal() }
+        router.route(#"{"type":"start_capture","utterance":"t"}"#)
+        router.route(#"{"type":"run_insertion","utterance":"t","text":"Necesito el contrato","language":"es"}"#)
+        router.drainInsertions()
+        router.route(#"{"type":"notify_text_on_clipboard","text":"Necesito el contrato"}"#)
+        router.route(#"{"type":"schedule_fade_to_idle"}"#)
+        _ = idle.wait(timeout: .now() + 2)
+        let name = moves ? "after_switching_apps" : "when_insertion_is_refused"
+        check("clipboard_gets_the_translation_\(name)", pb.string(forType: .string) == "I need the contract")
+        check("translator_is_told_the_heard_language_\(name)", heardLanguage == "es")
+        if moves { check("switching_apps_mid_translation_skips_insertion", recorded == "I need the contract") }
+    }
     do {
         let pb = NSPasteboard(name: NSPasteboard.Name("com.cadence.delivery-test.\(UUID())"))
         defer { pb.releaseGlobally() }
