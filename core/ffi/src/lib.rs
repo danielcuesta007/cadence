@@ -723,7 +723,7 @@ pub unsafe extern "C" fn cadence_engine_cancel(engine: *mut Engine) {
 }
 
 /// Set the dictation language at runtime: "auto" (detect per utterance; multilingual models
-/// only), an ISO code like "en"/"es", or "" to leave the engine on whatever it loaded with.
+/// only), an ISO code like "en"/"es", a set like "en+es" (whichever is spoken), or "" to leave the engine on whatever it loaded with.
 /// Takes effect on the next decode — language is a per-decode whisper parameter, so no model
 /// reload. The choice also survives an idle model unload.
 #[no_mangle]

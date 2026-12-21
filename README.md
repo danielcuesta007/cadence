@@ -20,13 +20,13 @@
 
 Private, on-device voice dictation for macOS. Hold Right-Option, speak, release: the text
 lands in whatever field has focus. Transcription runs entirely on-device (Whisper via Metal);
-nothing leaves the machine, and the app contains no networking code. Hold Left-Option instead
-and it dictates in your second language, at the same speed.
+nothing leaves the machine, and the app contains no networking code. Speak English or Spanish.
+Hold Left-Option instead and it translates: say it in one, get it in the other.
 
 <table>
 <tr><td><b>Dictate into any app</b></td><td>Direct Accessibility insertion where the field allows it, clipboard paste with restore where it doesn't, and a verified readback either way, so it never claims success for text that didn't land.</td></tr>
 <tr><td><b>Nothing leaves your Mac</b></td><td>Whisper runs on-device through Metal. No account, no subscription, no networking code in the app.</td></tr>
-<tr><td><b>Two languages, two keys</b></td><td>Right-Option for one language, Left-Option for the other, each pinned. No menu trip and no auto-detect delay on every utterance.</td></tr>
+<tr><td><b>Two languages, two keys</b></td><td>Right-Option types what you say, in English or Spanish. Left-Option translates it into the other one, on your Mac (macOS 26 or later).</td></tr>
 <tr><td><b>Fast, then right</b></td><td>A quick partial appears while you speak; a refined pass produces the text that gets inserted.</td></tr>
 <tr><td><b>Cleanup you can predict</b></td><td>Fillers and stutters go; "no no" and "had had" stay. Say "scratch that" to drop the last clause. A personal dictionary keeps your proper nouns right.</td></tr>
 <tr><td><b>Encrypted history and a dashboard</b></td><td>Transcripts in SQLCipher with a retention window you choose; time saved, words, pace and streak on a local dashboard.</td></tr>
@@ -124,10 +124,14 @@ store; if that store is unavailable, changes last for the current app session.
   so it never claims success for text that did not land.
 - **Two-pass ASR** — a fast partial appears in the overlay while you speak; a refined pass
   produces the text that gets inserted.
-- **Bilingual on two keys** — Right-Option dictates in one language, Left-Option in the
-  other, each pinned. Switching languages costs a different finger rather than a menu trip or
-  the ~160 ms that auto-detection adds to every utterance. Either key can be set to Automatic
-  if you prefer detection, and the second key can be unbound entirely.
+- **Bilingual on two keys** — Right-Option hears English or Spanish and types what you said.
+  Left-Option translates: speak Spanish and English lands at the cursor, or the reverse. Either
+  key can be pinned to one language in the menu, which is a little faster, and the second key can
+  be unbound entirely.
+- **Translation stays on your Mac** — it uses Apple's on-device translation (macOS 26 or later;
+  before that, Left-Option dictates in Spanish). macOS needs English and Spanish downloaded
+  once: System Settings, General, Language & Region, Translation Languages. If a translation
+  fails, your own words are typed instead. Read a translation before you send it.
 - **Cleanup you can predict** — fillers ("um", and "you know" / "I mean" when set off by
   commas) and stutters ("the the") are removed; "no no" and "had had" are not. Say "scratch
   that" or "delete that" as its own phrase to drop the clause before it. Every removal is
@@ -337,10 +341,13 @@ Numbers from the harness and from real-use logs, not estimates. See `docs/STATUS
 Every accuracy and speed number has its raw data and a way to rerun it in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 
-- **Automatic language detection costs about 160 ms per dictation** and is meaningfully less
-  accurate for Spanish than pinning it (21.5% versus 13.6% WER on synthesized fixtures). This
-  is why the default binds each key to a pinned language instead: you keep bilingual dictation
-  without paying detection on either. Automatic remains available per key.
+- **Hearing either language costs about 160 ms per dictation** compared with pinning one, because
+  Cadence listens for which it is first. Right-Option does this by default, choosing only between
+  English and Spanish; pin a language in the menu to get the time back. The Spanish error
+  rates published before 21 December 2026 (21.5% automatic, 13.6% pinned) are withdrawn: six of
+  the 15 clips had been read by an English voice.
+- **Translation adds a moment** after you let go of Left-Option, and Esc cannot cancel once it has
+  started. ⌃⌥⌘Z still undoes the result.
 - The refined pass at ~500 ms means end-to-end sits above the blueprint's 700 ms target once
   insertion is included. Recorded as a miss rather than quietly restated.
 - Accuracy fixtures are synthesized with `say`, not human speech, so absolute WER is optimistic;

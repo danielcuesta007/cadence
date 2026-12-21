@@ -468,15 +468,18 @@ final class HistoryStore {
 
     // MARK: dictation language (auto-detect by default; multilingual model required for ES)
 
-    /// What Right-Option dictates in: "auto" (detect per utterance), "en", or "es".
-    /// Unset ⇒ "en", not "auto": detection costs ~160 ms per utterance and buys nothing when
-    /// the user can just hold the other key for their second language (§30).
+    /// Used until the user picks: Right-Option hears both languages, Left-Option translates
+    /// (or, before macOS 26, dictates in Spanish as it always has).
+    static let defaultPrimary = "en+es"
+    static let defaultSecondary = SpeechTranslator.available ? SpeechTranslator.choice : "es"
+
+    /// What Right-Option dictates in: "en+es" (whichever is spoken), "en", "es", or "auto".
     var dictationLanguage: String {
         guard let handle, let c = cadence_store_setting_get(handle, "dictation_language")
-        else { return "en" }
+        else { return Self.defaultPrimary }
         defer { cadence_string_free(c) }
         let v = String(cString: c)
-        return v.isEmpty ? "en" : v
+        return v.isEmpty ? Self.defaultPrimary : v
     }
 
     func setDictationLanguage(_ lang: String) {
@@ -487,14 +490,14 @@ final class HistoryStore {
         }
     }
 
-    /// What Left-Option dictates in — same codes plus "off" to unbind the key entirely.
-    /// Unset ⇒ "es", which is the pairing that makes the two-key design worth having.
+    /// What Left-Option dictates in — same codes plus "translate", and "off" to unbind the
+    /// key entirely.
     var secondaryLanguage: String {
         guard let handle, let c = cadence_store_setting_get(handle, "secondary_language")
-        else { return "es" }
+        else { return Self.defaultSecondary }
         defer { cadence_string_free(c) }
         let v = String(cString: c)
-        return v.isEmpty ? "es" : v
+        return v.isEmpty ? Self.defaultSecondary : v
     }
 
     func setSecondaryLanguage(_ lang: String) {

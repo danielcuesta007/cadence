@@ -18,6 +18,9 @@ cd "$(dirname "$0")/fixtures/wer-es"
 # voice | rate | id | reference text
 gen() {
     local voice="$1" rate="$2" id="$3" text="$4"
+    # `say` reads with the default (English) voice when the named one is missing, and still
+    # exits 0. That quietly spoiled six of these clips until 21 Dec 2026.
+    say -v '?' | grep -qE "^${voice//[()]/.} .*es_" || { echo "Spanish voice not installed: $voice" >&2; exit 1; }
     say -v "$voice" -r "$rate" -o "$id.wav" --file-format=WAVE --data-format=LEI16@16000 "$text"
     printf '%s\t%s\n' "$id.wav" "$text" >> manifest.tsv
 }
@@ -30,15 +33,15 @@ gen "Mónica" 180 e01 "Hola, quería confirmar la reunión de mañana por la tar
 gen "Mónica" 210 e02 "Los resultados del trimestre son buenos, los ingresos subieron y la cancelación bajó."
 gen "Paulina" 180 e03 "Por favor envía la factura al departamento de contabilidad antes del viernes."
 gen "Paulina" 210 e04 "Creo que el problema está entre la captura de audio y el búfer circular."
-gen "Jorge" 190 e05 "Añade leche, huevos, pan de masa madre y dos aguacates a la lista de compras."
-gen "Juan" 190 e06 "El vuelo sale de Madrid por la mañana y llega a Buenos Aires por la noche."
+gen "Reed (Spanish (Spain))" 190 e05 "Añade leche, huevos, pan de masa madre y dos aguacates a la lista de compras."
+gen "Eddy (Spanish (Mexico))" 190 e06 "El vuelo sale de Madrid por la mañana y llega a Buenos Aires por la noche."
 gen "Mónica" 200 e07 "Vamos a programar la revisión de diseño para el miércoles en la sala grande."
-gen "Diego" 190 e08 "El modelo nuevo reduce la latencia y mantiene la precisión sin cambios."
+gen "Rocko (Spanish (Mexico))" 190 e08 "El modelo nuevo reduce la latencia y mantiene la precisión sin cambios."
 gen "Paulina" 170 e09 "Estimado equipo, gracias por el esfuerzo increíble en el lanzamiento de esta semana."
-gen "Jorge" 190 e10 "Abre configuración, luego privacidad y seguridad, después micrófono, y activa el acceso."
+gen "Reed (Spanish (Spain))" 190 e10 "Abre configuración, luego privacidad y seguridad, después micrófono, y activa el acceso."
 gen "Mónica" 200 e11 "La receta necesita dos tazas de harina, una cucharadita de bicarbonato y una pizca de sal."
-gen "Diego" 220 e12 "Honestamente, lo más rápido es revertir el cambio y revisarlo el lunes con calma."
-gen "Juan" 180 e13 "Las claves de cifrado viven en el llavero y la base de datos nunca se guarda en texto plano."
+gen "Rocko (Spanish (Mexico))" 220 e12 "Honestamente, lo más rápido es revertir el cambio y revisarlo el lunes con calma."
+gen "Eddy (Spanish (Mexico))" 180 e13 "Las claves de cifrado viven en el llavero y la base de datos nunca se guarda en texto plano."
 gen "Paulina" 190 e14 "El tren a Barcelona sale del andén nueve y tarda unas tres horas en llegar."
 gen "Mónica" 190 e15 "Necesito reservar una mesa para cuatro personas el sábado por la noche cerca de la playa."
 

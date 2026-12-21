@@ -32,11 +32,15 @@ final class EffectRouter {
     var retainAudioEnabled: () -> Bool = { false }
     var copyDictationsEnabled: () -> Bool = { true }
     var liveInsertionEnabled: () -> Bool = { false }
+    /// Should this dictation be translated? Read once, when capture starts.
+    var translateEnabled: () -> Bool = { false }
+    var translate: (String) -> String? = { SpeechTranslator.translate($0) }
     // Session state is owned exclusively by insertionQueue; delivery is main-queue UI state.
     private var liveSession: LiveInsertionSession?
     private var liveTranscript = LiveTranscript()
     private var liveStartedAt: TimeInterval = 0
     private var copyThisDictation = false
+    private var translateThisDictation = false
     private var delivery = "local"
     private var deliveryGeneration = 0
 
@@ -285,7 +289,9 @@ final class EffectRouter {
             return
         }
         let t0 = Date()
-        let live = liveInsertionEnabled()
+        let translating = translateEnabled()
+        // A live preview would type the untranslated words into the document first.
+        let live = liveInsertionEnabled() && !translating
         let copy = copyDictationsEnabled()
         let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "active app"
         deliveryGeneration += 1
@@ -297,6 +303,7 @@ final class EffectRouter {
             self.liveTranscript = LiveTranscript()
             self.liveStartedAt = ProcessInfo.processInfo.systemUptime
             self.copyThisDictation = copy
+            self.translateThisDictation = translating
             if live && self.liveSession == nil {
                 self.onUI {
                     guard self.deliveryGeneration == generation, self.activeState == "listening" else { return }
@@ -338,9 +345,20 @@ final class EffectRouter {
         engine()?.captureStopped()
     }
 
+    /// Translation never costs the user their words: if it fails, they get what they said.
+    static func finalText(_ words: String, translating: Bool, using translate: (String) -> String?)
+        -> (text: String, untranslated: Bool) {
+        guard translating, !words.isEmpty else { return (words, false) }
+        guard let translated = translate(words) else { return (words, true) }
+        return (translated, false)
+    }
+
     private func runInsertion(_ obj: [String: Any]) {
         let utterance = obj["utterance"] as? String ?? ""
-        let text = obj["text"] as? String ?? ""
+        let words = obj["text"] as? String ?? ""
+        // Translate before the guard: it can take seconds, and focus may move meanwhile.
+        let (text, untranslated) = Self.finalText(words, translating: translateThisDictation, using: translate)
+        if untranslated { log("translation unavailable: inserting the words as spoken") }
         if let reason = insertionGuard?() {
             log("insertion refused by guard: \(reason)")
             engine()?.insertionFailed(utterance: utterance)
@@ -368,6 +386,7 @@ final class EffectRouter {
         onUI {
             self.delivery = result.inserted
                 ? (result.verification == .verified ? "Inserted" : "Sent · not confirmed")
+                    + (untranslated ? " · not translated" : "")
                     + (copied ? " · ⌘V available" : "")
                 : "Not inserted · ⌘V to paste"
             self.overlay?.setDelivery(self.delivery)

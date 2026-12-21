@@ -105,6 +105,7 @@ func parseArgs() -> Config {
         case "selftest-lifecycle": c.mode = "selftest-lifecycle"
         case "selftest-capture": c.mode = "selftest-capture"
         case "selftest-status": c.mode = "selftest-status"
+        case "translate": c.mode = "translate"; c.wav = it.next()
         // Only after login-item: anywhere else it would be silently ignored.
         case "--register" where c.mode == "login-item": c.register = true
         case "--out": c.outDir = it.next()
@@ -152,6 +153,8 @@ case "selftest-lifecycle":
     exit(runLifecycleSelftest())
 case "selftest-capture":
     exit(runCaptureSelftest())
+case "translate":
+    exit(runTranslate(config))
 case "selftest-status":
     exit(runStatusButtonSelftest())
 default:
