@@ -2,6 +2,22 @@
 
 Updated: 2026-11-03 · Phase: **1 (MVP spine)** · Blueprint: docs/CADENCE_BLUEPRINT.md
 
+## Step 20 — Two-way translation and 0.1.9 (2026-12-21)
+
+Objective (Daniel): "make right just fully functioning English and Spanish ... and then make left
+translate and let's make it just recognize the language". He dropped the AirPods test (#133) as a
+release condition the same day: "forget the airpirds test not essentely ... jsut test as needed and push".
+
+DONE: Right Option hears English or Spanish; Left Option translates with Apple's on-device
+Translation (#141). The build now records the real SDK, without which Apple reports its languages
+as not installed.
+
+VERIFIED on macOS 27.2: Rust workspace, eight app self-tests, and real key presses with the Mac's
+speakers and microphone into TextEdit, both keys in both languages. NOT TESTED: macOS 26, human
+voices, the AirPods option from #106.
+
+KNOWN: a dictation has one language. Mixing both in one hold decodes everything as one of them.
+
 ## Step 19 — Private history failure recovery (2026-11-05)
 
 Objective (Daniel): “can we wrap up that work pls?” Finish the paused privacy

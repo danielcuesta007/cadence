@@ -2,6 +2,22 @@
   "_about": "The one list of Cadence versions, newest first. qa/package-app.sh reads the app version and build from the first entry; qa/make-dmg.sh refuses any other version and stamps that entry's date and sha256; the site renders its version timeline and download details from this file (site/releases.mjs). Add a new entry at the top to start a release.",
   "releases": [
     {
+      "version": "0.1.9",
+      "build": 15,
+      "date": "2026-12-21",
+      "sha256": "509fa1f1d400c6b2607eb40f8534f9dadd7695bf8fbc0f0a1d2ca6cdbd300f7a",
+      "title": "Speak English or Spanish, and translate between them",
+      "highlights": [
+        "Right Option now types whatever you say in English or Spanish. If you picked a language for a key before, your choice stays.",
+        "Left Option now translates: speak Spanish and English is typed, or the reverse. It runs on your Mac and needs macOS 26 or later, with English and Spanish downloaded once in System Settings.",
+        "If you used Left Option to dictate in Spanish, use Right Option now, or set Left Option back to Spanish in the Cadence menu.",
+        "The app is much smaller: the speech model is 252 MB instead of 465 MB, with the same measured English accuracy.",
+        "Music through AirPods can stay smooth between dictations with Keep AirPods Mic Open 30 s. Off by default.",
+        "Tap three times to turn Noisy Room Mode on or off; the pill shows when it is on.",
+        "The Cadence tooltip can no longer get stuck on screen, and the dashboard's buttons follow the current macOS style."
+      ]
+    },
+    {
       "version": "0.1.8",
       "build": 14,
       "date": "2026-11-05",
