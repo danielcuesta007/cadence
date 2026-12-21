@@ -3,8 +3,8 @@
 #   brew install --cask --appdir=~/Applications cadence   (no admin rights needed)
 # qa/make-dmg.sh fills in version and sha256 for each release.
 cask "cadence" do
-  version "0.1.8"
-  sha256 "df13078cf20d17af1529e452858252fa295d94d4a716154b24c7986fc84a71a4"
+  version "0.1.9"
+  sha256 "509fa1f1d400c6b2607eb40f8534f9dadd7695bf8fbc0f0a1d2ca6cdbd300f7a"
 
   url "https://github.com/danielcuesta007/cadence/releases/download/v#{version}/Cadence.dmg"
   name "Cadence"

@@ -13,8 +13,8 @@
 # Remove it: quit Cadence and drag it from Applications to the Trash.
 set -eu
 
-VERSION="0.1.8"
-SHA256="df13078cf20d17af1529e452858252fa295d94d4a716154b24c7986fc84a71a4"
+VERSION="0.1.9"
+SHA256="509fa1f1d400c6b2607eb40f8534f9dadd7695bf8fbc0f0a1d2ca6cdbd300f7a"
 URL="${CADENCE_URL:-https://github.com/danielcuesta007/cadence/releases/download/v$VERSION/Cadence.dmg}"  # override only for testing; the checksum still applies
 BUNDLE_ID="dev.cadence.app"
 
@@ -43,7 +43,7 @@ main() {
   trap cleanup EXIT
   trap 'cleanup; exit 130' INT TERM
 
-  say "downloading Cadence $VERSION (about 450 MB, the speech model comes with it)"
+  say "downloading Cadence $VERSION (about 255 MB, the speech model comes with it)"
   curl -fL --progress-bar "$URL" -o "$tmp/Cadence.dmg" || die "download failed: $URL"
 
   actual=$(shasum -a 256 "$tmp/Cadence.dmg" | cut -d' ' -f1)

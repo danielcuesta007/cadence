@@ -48,7 +48,7 @@
 <section class="download" id="download" aria-labelledby="download-title">
   <h2 id="download-title" class="visually-hidden">Install</h2>
   <!-- releases:latest -->
-<p class="version-line">Latest: <b>Cadence 0.1.8</b>, released November 5, 2026. <a href="versions.html#v0-1-8">What’s new</a></p>
+<p class="version-line">Latest: <b>Cadence 0.1.9</b>, released December 21, 2026. <a href="versions.html#v0-1-9">What’s new</a></p>
 <!-- /releases:latest -->
   <div class="download-grid">
     <div class="download-card">
@@ -58,7 +58,7 @@
       <pre class="install-line"><code>curl -fsSL https://cadence-dictation.pages.dev/install.sh | sh</code></pre>
       <button type="button" class="copy" data-copy="curl -fsSL https://cadence-dictation.pages.dev/install.sh | sh">Copy</button>
       <p class="small">It downloads Cadence, checks it's the genuine file, puts it in Applications and opens it. No security warning, no admin password. Run the same line again to update. <a href="install.sh">Read the script first</a>, it's short.</p>
-      <p class="small">Apple silicon Mac · macOS 14 Sonoma or later · about 500 MB, because the speech model comes with it</p>
+      <p class="small">Apple silicon Mac · macOS 14 Sonoma or later · about 255 MB, because the speech model comes with it</p>
       <p class="or"><span>or</span></p>
       <a class="button ghost" href="https://github.com/danielcuesta007/cadence/releases/latest/download/Cadence.dmg">Download Cadence.dmg</a>
       <p class="small">Or with Homebrew. No admin password and no security warning either; it installs into your own Applications folder:</p>
@@ -89,7 +89,7 @@ brew install --cask --appdir=~/Applications cadence</code></pre>
       <h3>Check it's the real file</h3>
       <p>Every release publishes its SHA-256 checksum. In Terminal, run <code>shasum -a 256 ~/Downloads/Cadence.dmg</code> and compare the result with:</p>
       <!-- releases:checksum -->
-<pre><code data-sha>df13078cf20d17af1529e452858252fa295d94d4a716154b24c7986fc84a71a4</code></pre>
+<pre><code data-sha>509fa1f1d400c6b2607eb40f8534f9dadd7695bf8fbc0f0a1d2ca6cdbd300f7a</code></pre>
 <!-- /releases:checksum -->
       <p>You can also read every line of the source on <a href="https://github.com/danielcuesta007/cadence" rel="noopener">GitHub</a>, or build it yourself from there.</p>
     </div>
