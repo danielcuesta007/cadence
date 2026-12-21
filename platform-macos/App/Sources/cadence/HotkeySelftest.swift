@@ -122,6 +122,25 @@ func runHotkeySelftest() -> Int32 {
         check("hint_keeps_cancel_and_undo", off.contains("Esc cancels") && off.contains("⌃⌥⌘Z"), off)
         let auto = AppDelegate.hintTitle(primary: "auto", secondary: "off")
         check("hint_labels_auto", auto.contains("Automatic"), auto)
+        let both2 = AppDelegate.hintTitle(primary: "en+es", secondary: "off")
+        check("hint_labels_both_languages", both2.contains("Right-Option (English and Spanish)"), both2)
+        check("translate_listens_for_both", AppDelegate.engineLanguage("translate") == "en+es")
+        check("languages_reach_the_core_unchanged",
+              ["en", "es", "auto", "en+es"].allSatisfy { AppDelegate.engineLanguage($0) == $0 })
+        check("translate_offered_only_where_it_works",
+              AppDelegate.secondaryLanguageChoices.contains { $0.1 == "translate" } == SpeechTranslator.available)
+        check("translate_spanish_to_english",
+              SpeechTranslator.direction(of: "Necesito el contrato firmado antes del viernes") == ("es", "en"))
+        check("translate_english_to_spanish",
+              SpeechTranslator.direction(of: "I need the signed contract before Friday") == ("en", "es"))
+        check("translate_trusts_the_engine_over_the_words",
+              SpeechTranslator.direction(of: "I need the signed contract", heard: "es") == ("es", "en"))
+        let ok = EffectRouter.finalText("hola", translating: true) { _ in "hello" }
+        check("translated_text_is_inserted", ok == ("hello", false))
+        let failed = EffectRouter.finalText("hola", translating: true) { _ in nil }
+        check("failed_translation_keeps_the_words", failed == ("hola", true))
+        let plain = EffectRouter.finalText("hola", translating: false) { _ in "hello" }
+        check("plain_dictation_is_never_translated", plain == ("hola", false))
     }
 
     // 7. The app's chords. Both need all of ⌃⌥⌘: a looser match would let plain ⌘V (paste)

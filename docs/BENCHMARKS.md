@@ -28,6 +28,10 @@ macOS 27.2.1, Rust 1.100.1. Models from `huggingface.co/ggerganov/whisper.cpp`, 
 | **`ggml-small-q8_0.bin` (8-bit, bundled from the next release)** | **252 MB** | **1.778% (4 / 225)** | **21.03% (45 / 214)** | **1238 ms** |
 | `ggml-small-q5_1.bin` (5-bit) | 181 MB | 2.222% (5 / 225) | 17.76% (38 / 214) | 1253 ms |
 
+**Spanish figures withdrawn, 21 December 2026.** Six of the 15 Spanish clips named voices that were not
+installed, so macOS read them with an English voice. The Spanish error rates here need a rerun on
+fixed clips (`qa/wer-fixtures-es.sh` now stops if a voice is missing). English figures are unaffected.
+
 **What it shows**
 - The 8-bit model makes **the same English mistakes, in the same clips** (d01 ×2, m01, k03),
   as the full model, at 46% of the size. In Spanish it is one word better, which is within noise.

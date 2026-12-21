@@ -39,7 +39,8 @@ void cadence_engine_trigger_up(CadenceEngine *engine);
 void cadence_engine_cancel(CadenceEngine *engine);
 
 /* Set the dictation language at runtime: "auto" (detect per utterance; multilingual models
- * only), an ISO code like "en"/"es", or "" to leave the engine as loaded. Effective on the
+ * only), an ISO code like "en"/"es", a set like "en+es" (whichever is spoken), or ""
+ * to leave the engine as loaded. Effective on the
  * next decode; no model reload; survives idle unload. */
 void cadence_engine_set_language(CadenceEngine *engine, const char *lang);
 

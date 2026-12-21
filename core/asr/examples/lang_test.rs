@@ -46,6 +46,11 @@ fn main() {
     asr.set_language("en");
     let back = asr.transcribe(&f32pcm).map(|t| t.refined).unwrap_or_default();
     println!("set_language en: {back}");
+
+    // 5. Either language, chosen from the audio (the app's "English and Spanish").
+    asr.set_language("en+es");
+    let either = asr.transcribe(&f32pcm).expect("en+es");
+    println!("en+es          : [{}] {}", either.language.unwrap_or_default(), either.refined);
 }
 
 #[cfg(feature = "whisper")]

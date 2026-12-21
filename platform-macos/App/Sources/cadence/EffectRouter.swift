@@ -32,11 +32,23 @@ final class EffectRouter {
     var retainAudioEnabled: () -> Bool = { false }
     var copyDictationsEnabled: () -> Bool = { true }
     var liveInsertionEnabled: () -> Bool = { false }
+    /// Should this dictation be translated? Read once, when capture starts.
+    var translateEnabled: () -> Bool = { false }
+    var translate: (_ text: String, _ heard: String?) -> String? = { SpeechTranslator.translate($0, heard: $1) }
+    /// Called on main after words landed untranslated.
+    var onUntranslated: () -> Void = {}
+    var pasteboard = NSPasteboard.general
+    /// The app in front, by process. Replaceable so the focus rule can be tested.
+    var frontmostApp: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     // Session state is owned exclusively by insertionQueue; delivery is main-queue UI state.
     private var liveSession: LiveInsertionSession?
     private var liveTranscript = LiveTranscript()
     private var liveStartedAt: TimeInterval = 0
     private var copyThisDictation = false
+    private var translateThisDictation = false
+    /// This dictation's translation. The core only knows the spoken words, so when it asks for
+    /// them on the clipboard, this is what the user actually wants there.
+    private var translatedText: String?
     private var delivery = "local"
     private var deliveryGeneration = 0
 
@@ -231,10 +243,10 @@ final class EffectRouter {
         case "run_insertion":
             onUI { self.insertionQueue.async { self.runInsertion(obj) } }
         case "notify_text_on_clipboard":
-            let text = obj["text"] as? String ?? ""
+            let text = translatedText ?? (obj["text"] as? String ?? "")
             onUI {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
+                self.pasteboard.clearContents()
+                self.pasteboard.setString(text, forType: .string)
                 self.delivery = "Not inserted · ⌘V to paste"
                 self.overlay?.setDelivery(self.delivery)
                 self.log("words preserved on clipboard (\(text.count) chars)")
@@ -280,12 +292,18 @@ final class EffectRouter {
     }
 
     private func startCapture() {
+        let translating = translateEnabled()
+        insertionQueue.async {
+            self.translateThisDictation = translating
+            self.translatedText = nil
+        }
         guard let capture else {
             // Selftest mode: audio is injected directly; nothing to start.
             return
         }
         let t0 = Date()
-        let live = liveInsertionEnabled()
+        // A live preview would type the untranslated words into the document first.
+        let live = liveInsertionEnabled() && !translating
         let copy = copyDictationsEnabled()
         let app = NSWorkspace.shared.frontmostApplication?.localizedName ?? "active app"
         deliveryGeneration += 1
@@ -338,9 +356,35 @@ final class EffectRouter {
         engine()?.captureStopped()
     }
 
+    /// Translation never costs the user their words: if it fails, they get what they said.
+    static func finalText(_ words: String, translating: Bool, using translate: (String) -> String?)
+        -> (text: String, untranslated: Bool) {
+        guard translating, !words.isEmpty else { return (words, false) }
+        guard let translated = translate(words) else { return (words, true) }
+        return (translated, false)
+    }
+
+    /// Wait for queued insertions to finish (self-tests).
+    func drainInsertions() { insertionQueue.sync {} }
+
     private func runInsertion(_ obj: [String: Any]) {
         let utterance = obj["utterance"] as? String ?? ""
-        let text = obj["text"] as? String ?? ""
+        let words = obj["text"] as? String ?? ""
+        // Translate before the guard: it can take seconds, and focus may move meanwhile.
+        let target = frontmostApp()
+        let heard = obj["language"] as? String
+        let (text, untranslated) = Self.finalText(words, translating: translateThisDictation) { translate($0, heard) }
+        if translateThisDictation && !untranslated { translatedText = text }
+        if untranslated { log("translation unavailable: inserting the words as spoken") }
+        if translateThisDictation && frontmostApp() != target {
+            // The user moved on while it translated. Never type into the app they moved to.
+            lastInsertedText = text
+            log("focus moved during translation: text goes to the clipboard")
+            engine()?.insertionResult(
+                utterance: utterance, strategy: "clipboard_notify", inserted: false,
+                clipboardRestored: false)
+            return
+        }
         if let reason = insertionGuard?() {
             log("insertion refused by guard: \(reason)")
             engine()?.insertionFailed(utterance: utterance)
@@ -368,6 +412,7 @@ final class EffectRouter {
         onUI {
             self.delivery = result.inserted
                 ? (result.verification == .verified ? "Inserted" : "Sent · not confirmed")
+                    + (untranslated ? " · not translated" : "")
                     + (copied ? " · ⌘V available" : "")
                 : "Not inserted · ⌘V to paste"
             self.overlay?.setDelivery(self.delivery)
@@ -400,6 +445,7 @@ final class EffectRouter {
         engine()?.insertionResult(
             utterance: utterance, strategy: strategy, inserted: result.inserted,
             clipboardRestored: result.clipboardRestored)
+        if untranslated { onUI { self.onUntranslated() } }
     }
 
     /// Re-insert a past dictation into whatever is frontmost now (the dashboard's Re-insert;

@@ -15,5 +15,10 @@ BIN=platform-macos/.build/release/cadence
 if [[ -f "$BIN" && target/release/libcadence_ffi.a -nt "$BIN" ]]; then
     rm -f "$BIN"
 fi
-( cd platform-macos && swift build -c release )
+# SwiftPM records the minimum macOS as the SDK version. macOS trusts that number: with 14.0 or
+# 26.0 in it, Apple's Translation says its languages are "not installed" even when they are.
+SDK="$(xcrun --sdk macosx --show-sdk-version)"
+( cd platform-macos && swift build -c release -Xlinker -platform_version -Xlinker macos \
+    -Xlinker "$MACOSX_DEPLOYMENT_TARGET" -Xlinker "$SDK" )
+otool -l "$BIN" | grep -qE "^ +sdk ${SDK//./\\.}\$" || { echo "$BIN does not record SDK $SDK; translation would fail" >&2; exit 1; }
 echo "shell binary: platform-macos/.build/release/cadence"
