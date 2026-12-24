@@ -2,6 +2,16 @@
 
 Updated: 2026-11-03 · Phase: **1 (MVP spine)** · Blueprint: docs/CADENCE_BLUEPRINT.md
 
+## Step 22 — Release 0.1.10 (2026-12-24)
+
+Objective (Daniel): "release what you can". The release waited on a spoken test of long dictation
+(#144). He cleared it the same day: "i use cadence all the time so i think the voice test is fine".
+
+DONE: version 0.1.10 (build 16) with #144, its notes, checksum, installer and site pages.
+
+NOT TESTED: a long spoken dictation into Claude Code with this exact build. Daniel's daily use is
+of 0.1.9, which does not have #144.
+
 ## Step 21 — Collapsed pastes are no longer called failures (2026-12-24)
 
 Long dictations into Claude Code landed, but Cadence said "Not inserted" and left the words on the

@@ -2,6 +2,17 @@
   "_about": "The one list of Cadence versions, newest first. qa/package-app.sh reads the app version and build from the first entry; qa/make-dmg.sh refuses any other version and stamps that entry's date and sha256; the site renders its version timeline and download details from this file (site/releases.mjs). Add a new entry at the top to start a release.",
   "releases": [
     {
+      "version": "0.1.10",
+      "build": 16,
+      "date": "2026-12-24",
+      "title": "Long dictations into Claude Code and Codex",
+      "highlights": [
+        "Long dictations into Claude Code and Codex are no longer called \"Not inserted\". Those apps show a long paste as a short marker such as [Pasted text #1], and Cadence now recognizes it.",
+        "A paste that really did not land is still reported, and your words stay on the clipboard."
+      ],
+      "sha256": "b3aa64a4f6a2a0f205be7ed81b0d5847e378fa1bd64f61090c91bd33562bd3b7"
+    },
+    {
       "version": "0.1.9",
       "build": 15,
       "date": "2026-12-21",
