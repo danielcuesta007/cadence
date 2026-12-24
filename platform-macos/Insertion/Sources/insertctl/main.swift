@@ -200,6 +200,40 @@ case "selftest":
                             pass: !foldForReadback(swallowed).contains(foldForReadback(probe))))
     }
 
+    // 10-19. Collapsed pastes. Claude Code and Codex replace a long paste with a marker, so the
+    // words never reach the screen and the check above called a good paste "swallowed". The
+    // marker shapes are what each app really printed (see `mayCollapse`).
+    do {
+        let long = String(repeating: "this is a synthetic dictation ", count: 40) + "and it ends here."
+        let lines = "first line\nsecond line\nthird line\nfourth line"
+        let empty = "╭──────╮\n│ >    │\n╰──────╯"
+        func check(_ name: String, _ pass: Bool) { checks.append(Check(name: name, pass: pass)) }
+
+        check("claude_code_marker_is_a_landed_paste",
+              pasteIsVisible(long, before: empty, after: "│ > [Pasted text #1] │"))
+        check("claude_code_marker_with_line_count",
+              pasteIsVisible(lines, before: empty, after: "│ > [Pasted text #2 +3 lines] │"))
+        check("codex_marker_is_a_landed_paste",
+              pasteIsVisible(long, before: empty, after: "› [Pasted Content \(long.count) chars]"))
+        check("marker_wrapped_at_the_window_edge",
+              pasteIsVisible(long, before: empty, after: "│ > some words [Pasted │\n│ text #1] │"))
+        check("second_paste_counts_beside_the_first",
+              pasteIsVisible(long, before: "> [Pasted text #1]",
+                             after: "> [Pasted text #1] [Pasted text #2]"))
+        // A swallowed paste must still be caught, or the words would be lost.
+        check("old_marker_alone_is_not_proof",
+              !pasteIsVisible(long, before: "> [Pasted text #1]", after: "> [Pasted text #1]"))
+        check("marker_for_other_text_is_not_proof",
+              !pasteIsVisible(long, before: empty, after: "> [Pasted text #1 +9 lines]")
+                  && !pasteIsVisible(long, before: empty, after: "› [Pasted Content 5000 chars]"))
+        check("no_marker_without_a_before_reading",
+              !pasteIsVisible(long, before: nil, after: "> [Pasted text #1]"))
+        check("short_paste_never_trusts_a_marker",
+              !pasteIsVisible("a short line", before: empty, after: "> [Pasted text #1]"))
+        check("long_paste_shown_in_full_still_verifies",
+              pasteIsVisible(long, before: nil, after: "│ " + long))
+    }
+
     struct SelfTestReport: Codable { var checks: [Check]; var pass: Bool }
     let allPass = checks.allSatisfy { $0.pass }
     printJSON(SelfTestReport(checks: checks, pass: allPass))

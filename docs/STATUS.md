@@ -2,6 +2,26 @@
 
 Updated: 2026-11-03 · Phase: **1 (MVP spine)** · Blueprint: docs/CADENCE_BLUEPRINT.md
 
+## Step 21 — Collapsed pastes are no longer called failures (2026-12-24)
+
+Long dictations into Claude Code landed, but Cadence said "Not inserted" and left the words on the
+clipboard, which invites a double paste. Claude Code swaps a long paste for `[Pasted text #1]`, so
+the words never reach the screen that the readback checks.
+
+Measured first, by pasting synthetic text into each app in a 93-column terminal:
+
+| Target | Shown in full | Collapsed | Marker |
+|---|---|---|---|
+| Claude Code 2.1.358 | 800 characters, 2 line breaks | 801 characters, or 3 line breaks | `[Pasted text #1]`, `[Pasted text #1 +3 lines]` |
+| Codex CLI 0.177.3 | 1,000 characters, 12 line breaks | 1,001 characters | `[Pasted Content 1001 chars]` |
+
+Plain prompts never collapse, so they behave as before. The fix (`pasteIsVisible`) accepts a marker
+only if it describes this exact text and was not on screen before the paste. A swallowed paste is
+still reported, and the words still stay on the clipboard. Pinned by 10 checks in
+`insertctl selftest` (20 in total).
+
+Not yet seen in the real app: a long spoken dictation into Claude Code in Terminal.
+
 ## Step 20 — Two-way translation and 0.1.9 (2026-12-21)
 
 Objective (Daniel): "make right just fully functioning English and Spanish ... and then make left

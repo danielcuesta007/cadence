@@ -187,6 +187,9 @@ public final class InsertionEngine {
     func pasteWithRestore(_ text: String, deadlineMs: Int) -> PasteOutcome {
         let pb = NSPasteboard.general
         let snapshot = ClipboardSnapshot.capture(pb)
+        // What the target showed before the paste. Only a paste big enough to be collapsed into
+        // a marker needs it, so short dictations never pay for the extra read.
+        let before = mayCollapse(text) ? focusedValue() : nil
 
         pb.clearContents()
         pb.setString(text, forType: .string)
@@ -215,7 +218,7 @@ public final class InsertionEngine {
         let settleDeadline = Date().addingTimeInterval(Double(settleMs) / 1000.0)
         var verification: Verification = .unverifiable
         repeat {
-            verification = readbackVerdict(text)
+            verification = readbackVerdict(text, before: before)
             if verification == .verified { break }
             Thread.sleep(forTimeInterval: 0.02)
         } while Date() < settleDeadline
@@ -223,7 +226,7 @@ public final class InsertionEngine {
             // Never seen to land within the settle window: give the target one more render
             // window before believing it (terminal TUIs redraw through the pty asynchronously).
             Thread.sleep(forTimeInterval: 0.18)
-            verification = readbackVerdict(text)
+            verification = readbackVerdict(text, before: before)
         }
         if verification == .contradicted {
             // Leave OUR text on the clipboard (do not restore): the user was just told
@@ -246,19 +249,22 @@ public final class InsertionEngine {
     ///
     /// Called in a poll by `pasteWithRestore`, which owns the settle window and the one
     /// post-render re-read (terminal TUIs redraw through the pty asynchronously).
-    private func readbackVerdict(_ text: String) -> Verification {
-        let probe = foldForReadback(String(text.suffix(64)))
-        guard !probe.isEmpty,
-            let outcome = withDeadline(timeoutMs, { () -> Verification in
-                guard let el = focusedElement() else { return .unverifiable }
-                AXUIElementSetMessagingTimeout(el, self.axTimeout)
-                guard let value = axString(el, kAXValueAttribute), !value.isEmpty else {
-                    return .unverifiable
-                }
-                return foldForReadback(value).contains(probe) ? .verified : .contradicted
-            })
-        else { return .unverifiable }
-        return outcome
+    private func readbackVerdict(_ text: String, before: String?) -> Verification {
+        guard !foldForReadback(text).isEmpty, let value = focusedValue() else {
+            return .unverifiable
+        }
+        return pasteIsVisible(text, before: before, after: value) ? .verified : .contradicted
+    }
+
+    /// The focused element's text, or nil when it is empty, unreadable or too slow to answer.
+    private func focusedValue() -> String? {
+        let outcome = withDeadline(timeoutMs, { () -> String? in
+            guard let el = focusedElement() else { return nil }
+            AXUIElementSetMessagingTimeout(el, self.axTimeout)
+            guard let value = axString(el, kAXValueAttribute), !value.isEmpty else { return nil }
+            return value
+        })
+        return outcome ?? nil
     }
 
     func postCmdV() -> Bool {
@@ -484,6 +490,41 @@ func directInsert(_ text: String, axTimeout: Float) -> Bool {
 /// absent under any folding, so the check still catches what it was built to catch.
 public func foldForReadback(_ s: String) -> String {
     s.lowercased().filter { $0.isLetter || $0.isNumber }
+}
+
+/// Did `text` land, judging by what the target showed `before` and `after` the paste? Either its
+/// tail is readable, or the target folded the whole paste into a marker that describes it.
+public func pasteIsVisible(_ text: String, before: String?, after: String) -> Bool {
+    let probe = foldForReadback(String(text.suffix(64)))
+    if !probe.isEmpty && foldForReadback(after).contains(probe) { return true }
+    guard mayCollapse(text), let before else { return false }
+    return collapsedMarkers(for: text, in: after) > collapsedMarkers(for: text, in: before)
+}
+
+/// Terminal coding agents replace a long paste with a marker, so the words themselves never reach
+/// the screen. Measured 24 Dec 2026 by pasting synthetic text into each one:
+///
+/// - Claude Code 2.1.358: over 800 characters, or 3 or more line breaks, becomes
+///   `[Pasted text #1]` or `[Pasted text #1 +3 lines]`.
+/// - Codex CLI 0.177.3: over 1,000 characters becomes `[Pasted Content 1001 chars]`.
+///
+/// This gate sits below both limits so a small change in either app does not bring the bug back.
+public func mayCollapse(_ text: String) -> Bool {
+    text.unicodeScalars.count > 400 || text.contains("\n")
+}
+
+/// How many markers on screen describe exactly this text (same line breaks or same length). A
+/// marker that was already there is not proof, so callers compare the count before and after.
+func collapsedMarkers(for text: String, in screen: String) -> Int {
+    // The marker itself can wrap at the window edge, so drop spaces and box-drawing gutters first.
+    let flat = String(String.UnicodeScalarView(screen.unicodeScalars.filter {
+        !$0.properties.isWhitespace && !(0x2500...0x257F).contains($0.value)
+    }))
+    let breaks = text.filter(\.isNewline).count
+    let claude = "\\[Pastedtext#[0-9]+" + (breaks == 0 ? "" : "\\+\(breaks)lines?") + "\\]"
+    let codex = "\\[PastedContent\(text.unicodeScalars.count)chars\\]"
+    guard let regex = try? NSRegularExpression(pattern: "\(claude)|\(codex)") else { return 0 }
+    return regex.numberOfMatches(in: flat, range: NSRange(flat.startIndex..., in: flat))
 }
 
 // MARK: - clipboard snapshot/restore
