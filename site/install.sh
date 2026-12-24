@@ -13,8 +13,8 @@
 # Remove it: quit Cadence and drag it from Applications to the Trash.
 set -eu
 
-VERSION="0.1.9"
-SHA256="509fa1f1d400c6b2607eb40f8534f9dadd7695bf8fbc0f0a1d2ca6cdbd300f7a"
+VERSION="0.1.10"
+SHA256="b3aa64a4f6a2a0f205be7ed81b0d5847e378fa1bd64f61090c91bd33562bd3b7"
 URL="${CADENCE_URL:-https://github.com/danielcuesta007/cadence/releases/download/v$VERSION/Cadence.dmg}"  # override only for testing; the checksum still applies
 BUNDLE_ID="dev.cadence.app"
 
