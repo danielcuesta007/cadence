@@ -50,6 +50,8 @@ pub struct Timings {
 #[derive(Debug)]
 pub struct RunReport {
     pub refined_transcript: Option<String>,
+    /// The engine ran and heard no words, as opposed to failing.
+    pub no_speech: bool,
     pub final_text: Option<String>,
     pub inserted: bool,
     pub privacy: Option<PrivacyRecord>,
@@ -94,6 +96,7 @@ impl<'a> Pipeline<'a> {
         let start = Instant::now();
         let mut report = RunReport {
             refined_transcript: None,
+            no_speech: false,
             final_text: None,
             inserted: false,
             privacy: None,
@@ -194,11 +197,14 @@ impl<'a> Pipeline<'a> {
                             location: ProcessingLocation::Local,
                         });
                     }
-                    Err(AsrError::Empty) => queue.push_back(Event::AsrFailed {
-                        utterance,
-                        location: ProcessingLocation::Local,
-                        empty: true,
-                    }),
+                    Err(AsrError::Empty) => {
+                        report.no_speech = true;
+                        queue.push_back(Event::AsrFailed {
+                            utterance,
+                            location: ProcessingLocation::Local,
+                            empty: true,
+                        });
+                    }
                     Err(_) => queue.push_back(Event::AsrFailed {
                         utterance,
                         location: ProcessingLocation::Local,
