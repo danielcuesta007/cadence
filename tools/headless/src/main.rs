@@ -118,6 +118,7 @@ fn main() -> ExitCode {
         "wav": wav,
         "audio_seconds": report.audio_samples as f64 / 16_000.0,
         "refined_transcript": report.refined_transcript,
+        "no_speech": report.no_speech,
         "final_text": report.final_text,
         "inserted": report.inserted,
         "dropped_samples": report.dropped_samples,

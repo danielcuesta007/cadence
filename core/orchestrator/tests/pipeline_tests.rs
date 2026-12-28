@@ -184,3 +184,27 @@ fn ring_capacity_overflow_keeps_freshest_speech_and_reports_drops() {
     assert!(report.inserted);
     assert_eq!(report.dropped_samples, 12_000);
 }
+
+/// Fails every decode with the error it was given.
+struct FailingAsr(fn() -> AsrError);
+
+impl AsrEngine for FailingAsr {
+    fn transcribe(&mut self, _pcm: &[f32]) -> Result<Transcript, AsrError> {
+        Err((self.0)())
+    }
+}
+
+#[test]
+fn hearing_no_words_is_reported_apart_from_a_failure() {
+    let run = |error: fn() -> AsrError| {
+        let mut asr = FailingAsr(error);
+        let cleanup = Guarded::new(RuleCleanup::default());
+        let mut sink = CollectSink::default();
+        let mut p = Pipeline::new(16_000, &mut asr, &cleanup, &mut sink);
+        p.run_utterance(&tone(16_000), Mode::Verbatim, ProcessingPolicy::LocalOnly)
+    };
+    let quiet = run(|| AsrError::Empty);
+    assert!(quiet.no_speech && quiet.final_text.is_none());
+    let broken = run(|| AsrError::Engine("no GPU".into()));
+    assert!(!broken.no_speech && broken.final_text.is_none());
+}
