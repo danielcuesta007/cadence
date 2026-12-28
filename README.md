@@ -254,9 +254,23 @@ Disk-level protection is FileVault's job.
 
 ## Tests
 
+`qa/build-shell.sh` finds the CMake in `tools/cmake-local/` by itself, but plain `cargo` does not.
+If you downloaded CMake there, run this from the repo folder first, or the `whisper` tests stop
+with "is `cmake` not installed?":
+
 ```sh
+export CMAKE="$PWD/tools/cmake-local/cmake-3.31.7-macos-universal/CMake.app/Contents/bin/cmake"
+```
+
+The website tests also need [Node.js](https://nodejs.org) (its tests use no packages), and
+`qa/spine-selftest.sh` needs Accessibility allowed for your terminal. It types into TextEdit and
+replaces what is on your clipboard.
+
+```sh
+qa/wer-fixtures.sh                                 # once: makes the speech clips (not in git)
 cargo test --workspace                             # core: orchestrator, cleanup, store, models, ffi
-cargo test -p cadence-asr --features whisper       # ASR against real model files
+cargo test -p cadence-asr --features whisper       # ASR settings and text handling, whisper compiled in
+cargo test -p cadence-ffi --features whisper       # a real model hearing a real clip
 platform-macos/.build/release/insertctl selftest   # insertion + readback logic
 platform-macos/.build/release/cadence selftest-widget    # desktop stats, stale data and settings
 platform-macos/.build/release/cadence selftest-stats     # dashboard metric maths
@@ -273,7 +287,7 @@ qa/wer-harness.sh                                  # word error rate + ASR laten
 qa/noise-bench.sh <model.bin> [label]              # same, under synthetic babble/music at 10/5/0 dB
 qa/spine-selftest.sh                               # end-to-end WAV to inserted text
 (cd site && npm run build && npm test)             # website: links, CSP, honesty, checksums
-python3 -B -m unittest qa.test_make_dmg qa.test_noise  # disk image guards, noise mixing maths
+python3 -B -m unittest qa.test_make_dmg qa.test_noise qa.test_wer_harness  # disk image, noise mixing, scoring guards
 ```
 
 Is Start at Login really registered? Ask the installed bundle, not the menu checkmark
@@ -322,7 +336,7 @@ review them locally before sharing. Malformed or newer-format lifecycle records 
 preserved and diagnosed; logging failures never prevent dictation.
 
 The Swift layer has no XCTest (Command Line Tools do not ship it), so pure logic is covered by
-the two `selftest` subcommands above instead.
+the `selftest` commands above instead.
 
 ## Measured behaviour
 

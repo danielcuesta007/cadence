@@ -1564,7 +1564,7 @@ mod tests {
     }
 
     /// End-to-end over the real whisper engine (no mic): a fixture WAV pushed through the C ABI
-    /// must surface a live partial *and* the refined insert. Skips if the model isn't fetched.
+    /// must surface a live partial *and* the refined insert. Skips if the model or clip is missing.
     #[cfg(feature = "whisper")]
     #[test]
     fn instant_pass_over_real_whisper_emits_partial_then_final() {
@@ -1576,8 +1576,13 @@ mod tests {
             eprintln!("skip: {} not present (run models/fetch-models.sh)", model.display());
             return;
         }
+        let wav = root.join("qa/fixtures/hello.wav");
+        if !wav.exists() {
+            eprintln!("skip: {} not present (run qa/wer-fixtures.sh)", wav.display());
+            return;
+        }
         // Canonical 16 kHz mono PCM16 fixture; skip the 44-byte header.
-        let wav_bytes = std::fs::read(root.join("qa/fixtures/hello.wav")).unwrap();
+        let wav_bytes = std::fs::read(wav).unwrap();
         let pcm: Vec<i16> = wav_bytes[44..]
             .chunks_exact(2)
             .map(|b| i16::from_le_bytes([b[0], b[1]]))

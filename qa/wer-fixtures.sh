@@ -33,4 +33,8 @@ gen Samantha 240 s04 "Honestly the fastest fix is to revert the merge, cut a pat
 gen Tessa    180 t02 "Encryption keys live in the keychain and the database is never written in plain text."
 gen Fred     180 f01 "The train to Boston leaves from platform nine at half past four."
 
+# Not scored: the recording qa/spine-selftest.sh and the cadence-ffi whisper test read. Kept if there is one.
+[[ -f ../hello.wav ]] || say -v Samantha -r 180 -o ../hello.wav --file-format=WAVE --data-format=LEI16@16000 \
+    "Hello, this is a test of the cadence dictation pipeline."
+
 echo "fixtures: $(ls *.wav | wc -l | tr -d ' ') wavs, manifest.tsv written"

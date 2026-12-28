@@ -8,10 +8,11 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/platform-macos/.build/release/cadence"
-CTL="$ROOT/platform-macos/.build/debug/insertctl"
+CTL="$ROOT/platform-macos/.build/release/insertctl"
 WAV="${1:-$ROOT/qa/fixtures/hello.wav}"
 
-[[ -x "$BIN" ]] || { echo "build first: qa/build-shell.sh" >&2; exit 1; }
+[[ -x "$BIN" && -x "$CTL" ]] || { echo "build first: qa/build-shell.sh" >&2; exit 1; }
+[[ -f "$WAV" ]] || { echo "no recording at $WAV: run qa/wer-fixtures.sh first" >&2; exit 1; }
 
 TEXTEDIT_WAS_RUNNING=0
 pgrep -xq TextEdit && TEXTEDIT_WAS_RUNNING=1

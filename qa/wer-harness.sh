@@ -6,6 +6,23 @@
 # Usage: qa/wer-harness.sh [model.bin ...]   (default: every ggml-*.bin in models/artifacts)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+# Corpus + output are overridable so a second language can be scored without disturbing the
+# English baseline: WER_MANIFEST=qa/fixtures/wer-es/manifest.tsv WER_OUT=qa/wer-results-es.json
+MANIFEST="${WER_MANIFEST:-qa/fixtures/wer/manifest.tsv}"
+[[ -f "$MANIFEST" ]] || {
+    echo "no manifest at $MANIFEST — run qa/wer-fixtures.sh (or wer-fixtures-es.sh) first" >&2
+    exit 1
+}
+# The manifest is in git but the clips are not. On a fresh clone every clip failed to open, and
+# the empty total printed as "WER 0.000%" over the saved results (27 Dec 2026).
+while IFS=$'\t' read -r wav _; do
+    [[ -f "${MANIFEST:h}/$wav" ]] || {
+        echo "no clip at ${MANIFEST:h}/$wav — run qa/wer-fixtures.sh (or wer-fixtures-es.sh) first" >&2
+        exit 1
+    }
+done < "$MANIFEST"
+
 source ~/.cargo/env
 export CMAKE="${CMAKE:-$PWD/tools/cmake-local/cmake-3.31.7-macos-universal/CMake.app/Contents/bin/cmake}"
 
@@ -17,14 +34,6 @@ MODELS=("$@")
 if (( ${#MODELS[@]} == 0 )); then
     MODELS=(models/artifacts/ggml-*.bin)
 fi
-
-# Corpus + output are overridable so a second language can be scored without disturbing the
-# English baseline: WER_MANIFEST=qa/fixtures/wer-es/manifest.tsv WER_OUT=qa/wer-results-es.json
-MANIFEST="${WER_MANIFEST:-qa/fixtures/wer/manifest.tsv}"
-[[ -f "$MANIFEST" ]] || {
-    echo "no manifest at $MANIFEST — run qa/wer-fixtures.sh (or wer-fixtures-es.sh) first" >&2
-    exit 1
-}
 
 OUT="${WER_OUT:-qa/wer-results.json}"
 python3 - "$BIN" "$MANIFEST" "$OUT" "${MODELS[@]}" <<'EOF'
@@ -57,6 +66,11 @@ for model in models:
         rows.append(m)
         total_err += m["errors"]; total_ref += m["ref_words"]
         asr_ms.append(rep["timings_ms"]["asr"])
+    failed = [r for r in rows if "error" in r]
+    if failed:
+        # A clip that never ran is not a clip with no mistakes.
+        sys.exit(f"{model}: {len(failed)} of {len(rows)} clips failed, nothing written. "
+                 f"First: {failed[0]['wav']}: {failed[0]['error']}")
     agg = {
         "wer": total_err / max(total_ref, 1),
         "errors": total_err, "ref_words": total_ref,
