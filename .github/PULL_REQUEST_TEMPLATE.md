@@ -10,6 +10,7 @@
 <!-- Commands run, tests added or updated, what was checked by hand. "Not tested" is an honest answer; say why. -->
 - [ ] Existing tests pass
 - [ ] New or updated tests cover this change (or: why none are needed)
+- [ ] If this blocks, limits or checks something: tested both ways (it stops the wrong thing, and it lets the right thing through). Which test would fail if this change was wrong?
 - [ ] Checked by hand where it runs
 
 ## Review notes
